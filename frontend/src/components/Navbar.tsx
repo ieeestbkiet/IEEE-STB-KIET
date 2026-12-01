@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, LogOut, LayoutDashboard } from 'lucide-react';
@@ -10,8 +10,27 @@ import { fetcher } from '../lib/api';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
+  const isHome = pathname === '/';
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolledDown, setScrolledDown] = useState(false);
+
+  useEffect(() => {
+    if (!isHome) {
+      setScrolledDown(true);
+      return;
+    }
+
+    const onScroll = () => {
+      const passed = window.scrollY > 40;
+      setScrolledDown(passed);
+      if (!passed) setMobileMenuOpen(false);
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isHome]);
 
   // Fetch dynamic content dictionary for navbar & branding in real-time
   const { data: contentData } = useSWR('/content', fetcher, { revalidateOnFocus: true });
@@ -33,8 +52,14 @@ export const Navbar: React.FC = () => {
     { label: navbarContent.nav_recruitment || 'Join IEEE', href: '/recruitment' },
   ];
 
+  const headerPositionClass = isHome
+    ? `fixed top-0 left-0 right-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all duration-300 ${
+        scrolledDown ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
+      }`
+    : 'sticky top-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all';
+
   return (
-    <header className="sticky top-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all">
+    <header className={headerPositionClass}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Brand in tactile well */}

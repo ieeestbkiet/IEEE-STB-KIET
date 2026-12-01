@@ -40,11 +40,11 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
     const measureAndUpdate = () => {
       const vh = window.innerHeight;
       const vw = window.innerWidth;
-      const measuredH = sectionRef.current?.offsetHeight || Math.max(540, vh - 80);
+      const measuredH = sectionRef.current?.offsetHeight || Math.max(560, vh);
       setHeroHeight(measuredH);
       setViewportWidth(vw);
 
-      const morphDistance = Math.max(220, Math.round(measuredH * 0.44));
+      const morphDistance = Math.max(220, Math.round(measuredH * 0.42));
       const p = Math.min(1, Math.max(0, window.scrollY / morphDistance));
       setMorphProgress(p);
       rafId = null;
@@ -72,9 +72,9 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
   const targetMaxWidth = Math.min(1080, Math.max(300, viewportWidth - 32));
   const frameWidth = viewportWidth - (viewportWidth - targetMaxWidth) * p;
 
-  // Morphs height so remaining visible hero slice holds the framed banner cleanly right above Events
-  const morphDistance = Math.max(220, Math.round(heroHeight * 0.44));
-  const targetHeight = Math.max(240, heroHeight - morphDistance - 24);
+  // Morphs height so remaining visible hero slice holds the framed banner cleanly below the 80px fixed navbar
+  const morphDistance = Math.max(220, Math.round(heroHeight * 0.42));
+  const targetHeight = Math.max(220, heroHeight - morphDistance - 104);
   const frameHeight = heroHeight - (heroHeight - targetHeight) * p;
   const bottomOffset = 12 * p;
   const radiusPx = 28 * p;
@@ -86,7 +86,7 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
     <section
       id="home"
       ref={sectionRef}
-      className="relative w-full h-[calc(100vh-5rem)] min-h-[540px] bg-[#e8edf5] overflow-hidden"
+      className="relative w-full h-screen min-h-[560px] bg-[#e8edf5] overflow-hidden"
     >
       {/* Animated Photo Frame: Fullscreen at scroll=0 -> Docked Framed Top Banner on scroll */}
       <div
@@ -109,7 +109,7 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
         <img
           src={photoUrl}
           alt="IEEE Student Branch KIET Group Photo"
-          className="w-full h-full object-cover object-[center_20%] select-none"
+          className="w-full h-full object-cover object-[center_12%] select-none"
         />
 
         {/* Subtle Top Vignette + Lower Scrim (keeps faces & wall banner crystal clear) */}
