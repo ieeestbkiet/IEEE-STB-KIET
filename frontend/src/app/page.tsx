@@ -18,6 +18,7 @@ import {
   Bell,
   Instagram,
   MapPin,
+  Mail,
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { SectionHeader } from '../components/SectionHeader';
@@ -624,31 +625,44 @@ export default function HomePage() {
               />
             </ScrollReveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 gap-8 justify-center ${
+                dignitaries.length >= 3 ? 'lg:grid-cols-3' : 'max-w-4xl mx-auto'
+              }`}
+            >
               {dignitaries.map((dig: any, idx: number) => (
                 <ScrollReveal key={dig._id} variant="fade-scale" delay={idx * 100}>
                   <div className="h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] transition-all">
                     <div>
                       <div className="flex items-center gap-4 mb-4">
                         {dig.photoUrl ? (
-                          <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#e8edf5] p-1 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] shrink-0 border border-white/80">
+                          <div className="w-20 h-20 rounded-2xl overflow-hidden bg-[#e8edf5] p-1 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] shrink-0 border border-white/80">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={dig.photoUrl}
                               alt={dig.name}
-                              className="w-full h-full object-cover rounded-xl"
+                              className="w-full h-full object-cover object-top rounded-xl"
                             />
                           </div>
                         ) : (
-                          <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] text-ieee-blue font-bold flex items-center justify-center shrink-0 text-xl border border-white/80">
+                          <div className="w-20 h-20 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] text-ieee-blue font-bold flex items-center justify-center shrink-0 text-xl border border-white/80">
                             {dig.name.charAt(0)}
                           </div>
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="text-base font-bold text-slate-900">{dig.name}</h3>
                           <p className="text-xs font-semibold text-ieee-blue">{dig.designation}</p>
                           {dig.institution && (
-                            <p className="text-[11px] text-slate-500 font-medium">{dig.institution}</p>
+                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{dig.institution}</p>
+                          )}
+                          {dig.email && (
+                            <a
+                              href={`mailto:${dig.email}`}
+                              className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-ieee-blue font-medium mt-1.5 transition"
+                            >
+                              <Mail className="w-3 h-3 text-ieee-blue shrink-0" />
+                              <span className="truncate">{dig.email}</span>
+                            </a>
                           )}
                         </div>
                       </div>

@@ -4,6 +4,7 @@ export interface IDignitary extends Document {
   name: string;
   designation: string;
   institution?: string;
+  email?: string;
   photoUrl: string;
   quote: string;
   orderIndex: number;
@@ -17,6 +18,7 @@ const DignitarySchema = new Schema<IDignitary>(
     name: { type: String, required: true, trim: true },
     designation: { type: String, required: true, trim: true },
     institution: { type: String, default: '' },
+    email: { type: String, default: '', trim: true, lowercase: true },
     photoUrl: { type: String, default: '' },
     quote: { type: String, default: '' },
     orderIndex: { type: Number, default: 0 },

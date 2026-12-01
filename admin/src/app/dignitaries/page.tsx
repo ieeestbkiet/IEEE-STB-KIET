@@ -24,6 +24,7 @@ interface DignitaryItem {
   name: string;
   designation: string;
   institution?: string;
+  email?: string;
   photoUrl: string;
   quote: string;
   orderIndex: number;
@@ -42,6 +43,7 @@ export default function DignitariesPage() {
   const [name, setName] = useState('');
   const [designation, setDesignation] = useState('');
   const [institution, setInstitution] = useState('');
+  const [email, setEmail] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [quote, setQuote] = useState('');
   const [orderIndex, setOrderIndex] = useState(0);
@@ -74,6 +76,7 @@ export default function DignitariesPage() {
     setName('');
     setDesignation('');
     setInstitution('');
+    setEmail('');
     setPhotoUrl('');
     setQuote('');
     setOrderIndex(dignitaries.length);
@@ -86,6 +89,7 @@ export default function DignitariesPage() {
     setName(item.name);
     setDesignation(item.designation);
     setInstitution(item.institution || '');
+    setEmail(item.email || '');
     setPhotoUrl(item.photoUrl);
     setQuote(item.quote);
     setOrderIndex(item.orderIndex);
@@ -106,6 +110,7 @@ export default function DignitariesPage() {
         name: name.trim(),
         designation: designation.trim(),
         institution: institution.trim(),
+        email: email.trim().toLowerCase(),
         photoUrl,
         quote: quote.trim(),
         orderIndex: Number(orderIndex),
@@ -217,6 +222,9 @@ export default function DignitariesPage() {
                       {dig.institution && (
                         <p className="text-[11px] text-slate-400">{dig.institution}</p>
                       )}
+                      {dig.email && (
+                        <p className="text-[11px] text-slate-500 mt-0.5">{dig.email}</p>
+                      )}
                     </div>
                   </div>
 
@@ -307,17 +315,31 @@ export default function DignitariesPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Institution / Department
-                  </label>
-                  <input
-                    type="text"
-                    value={institution}
-                    onChange={(e) => setInstitution(e.target.value)}
-                    placeholder="e.g. KIET Group of Institutions"
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Institution / Department
+                    </label>
+                    <input
+                      type="text"
+                      value={institution}
+                      onChange={(e) => setInstitution(e.target.value)}
+                      placeholder="e.g. Department of EEE & ELCE"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Official Email
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="e.g. faculty@kiet.edu"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
+                    />
+                  </div>
                 </div>
 
                 <ImageUploadField

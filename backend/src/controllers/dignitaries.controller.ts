@@ -23,7 +23,7 @@ export const getAllDignitaries = async (req: AuthenticatedRequest, res: Response
 
 export const createDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { name, designation, institution, photoUrl, quote, orderIndex, isVisible } = req.body;
+    const { name, designation, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
 
     if (!name || !designation) {
       return res.status(400).json({ success: false, message: 'Name and designation are required' });
@@ -33,6 +33,7 @@ export const createDignitary = async (req: AuthenticatedRequest, res: Response) 
       name: name.trim(),
       designation: designation.trim(),
       institution: institution || '',
+      email: email ? email.trim().toLowerCase() : '',
       photoUrl: photoUrl || '',
       quote: quote || '',
       orderIndex: orderIndex ?? 0,
@@ -57,7 +58,7 @@ export const createDignitary = async (req: AuthenticatedRequest, res: Response) 
 export const updateDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, designation, institution, photoUrl, quote, orderIndex, isVisible } = req.body;
+    const { name, designation, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
 
     const dignitary = await Dignitary.findById(id);
     if (!dignitary) {
@@ -67,6 +68,7 @@ export const updateDignitary = async (req: AuthenticatedRequest, res: Response) 
     if (name) dignitary.name = name.trim();
     if (designation) dignitary.designation = designation.trim();
     if (institution !== undefined) dignitary.institution = institution;
+    if (email !== undefined) dignitary.email = email.trim().toLowerCase();
     if (photoUrl !== undefined) dignitary.photoUrl = photoUrl;
     if (quote !== undefined) dignitary.quote = quote;
     if (orderIndex !== undefined) dignitary.orderIndex = orderIndex;
