@@ -102,6 +102,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link href="/social" className="hover:text-ieee-blue transition flex items-center gap-1.5 font-medium">
+                  Social Media Hub
+                </Link>
+              </li>
+              <li>
                 <Link href="/team" className="hover:text-ieee-blue transition flex items-center gap-1.5 font-medium">
                   Our Members & Core Team
                 </Link>
@@ -112,8 +117,8 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/social" className="hover:text-ieee-blue transition flex items-center gap-1.5 font-medium">
-                  Social Media Hub
+                <Link href="/sponsors" className="hover:text-ieee-blue transition flex items-center gap-1.5 font-medium">
+                  Sponsors & Partners
                 </Link>
               </li>
               <li>

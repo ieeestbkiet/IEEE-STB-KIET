@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { Calendar, MapPin, ExternalLink, Tag, X } from 'lucide-react';
+import { Calendar, MapPin, ExternalLink, Tag } from 'lucide-react';
 import { fetcher } from '../../lib/api';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { EventModal } from '../../components/EventModal';
 
 export default function EventsPage() {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all');
@@ -139,79 +140,7 @@ export default function EventsPage() {
         )}
       </div>
 
-      {/* Event Detail Modal */}
-      {selectedEvent && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelectedEvent(null)}
-        >
-          <div
-            className="max-w-xl w-full rounded-3xl bg-[#e8edf5] shadow-[12px_12px_28px_rgba(15,23,42,0.25),-8px_-8px_20px_rgba(255,255,255,0.6)] border border-white/80 overflow-hidden max-h-[90vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {selectedEvent.coverImage && (
-              <div className="w-full max-h-72 bg-slate-900/5 overflow-hidden relative shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={selectedEvent.coverImage}
-                  alt={selectedEvent.title}
-                  className="w-full h-full object-cover object-top"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent(null)}
-                  aria-label="Close event summary"
-                  className="absolute top-3 right-3 p-2 rounded-xl bg-[#e8edf5]/90 text-slate-700 hover:text-slate-900 shadow-md border border-white/80 transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            <div className="p-6 space-y-4 overflow-y-auto">
-              {!selectedEvent.coverImage && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEvent(null)}
-                    aria-label="Close event summary"
-                    className="p-2 rounded-xl text-slate-600 neu-btn"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ieee-blue">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>{new Date(selectedEvent.eventDate).toLocaleDateString()}</span>
-                <span className="px-2.5 py-0.5 rounded-full neu-pill text-[10px] uppercase tracking-wider text-slate-600">
-                  {selectedEvent.status === 'past' ? 'Conducted' : selectedEvent.status}
-                </span>
-              </div>
-
-              <h2 className="text-xl font-extrabold text-slate-900 leading-snug">
-                {selectedEvent.title}
-              </h2>
-
-              <div className="p-4 rounded-2xl neu-inset text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                {selectedEvent.description}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2 neu-inset px-3 py-2.5 rounded-xl">
-                  <MapPin className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
-                  <span>{selectedEvent.venue}</span>
-                </div>
-                <div className="flex items-center gap-2 neu-inset px-3 py-2.5 rounded-xl">
-                  <Tag className="w-3.5 h-3.5 text-ieee-cyan shrink-0" />
-                  <span className="capitalize font-semibold">Mode: {selectedEvent.mode}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </div>
   );
 }

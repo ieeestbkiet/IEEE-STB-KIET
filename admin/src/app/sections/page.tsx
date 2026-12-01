@@ -30,14 +30,16 @@ interface SectionConfigItem {
 
 const DEFAULT_SECTIONS = [
   { sectionKey: 'hero', title: 'Welcome to IEEE STB', subtitle: 'Advancing Technology for Humanity', orderIndex: 0 },
-  { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 1 },
-  { sectionKey: 'about', title: 'About Our Student Branch', subtitle: 'Department & Branch Legacy', orderIndex: 2 },
-  { sectionKey: 'highlights', title: 'Branch Highlights', subtitle: 'Key Milestones & Achievements', orderIndex: 3 },
-  { sectionKey: 'events', title: 'Upcoming & Past Events', subtitle: 'Workshops, Hackathons & Seminars', orderIndex: 4 },
-  { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 5 },
-  { sectionKey: 'social', title: "What's Happening at IEEE", subtitle: 'Social Media Updates & Live Moments', orderIndex: 6 },
-  { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 7 },
-  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 8 },
+  { sectionKey: 'events', title: 'Upcoming & Past Events', subtitle: 'Workshops, Hackathons & Seminars', orderIndex: 1 },
+  { sectionKey: 'social', title: "What's Happening at IEEE", subtitle: 'Social Media Updates & Live Moments', orderIndex: 2 },
+  { sectionKey: 'team', title: 'Our Branch Team', subtitle: 'Executive Core Leads & Active Members', orderIndex: 3 },
+  { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 4 },
+  { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 5 },
+  { sectionKey: 'recruitment', title: 'Join Our Branch', subtitle: 'IEEE Student Branch Recruitment & Membership', orderIndex: 6 },
+  { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 7 },
+  { sectionKey: 'about', title: 'About Our Student Branch', subtitle: 'Department & Branch Legacy', orderIndex: 8 },
+  { sectionKey: 'highlights', title: 'Branch Highlights', subtitle: 'Key Milestones & Achievements', orderIndex: 9 },
+  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 10 },
 ];
 
 export default function SectionConfigPage() {

@@ -160,6 +160,7 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
       { group: 'navbar', key: 'register_button_text', label: 'Register Button Text', type: 'text' },
 
       // Hero
+      { group: 'hero', key: 'hero_image', label: 'Hero Fullscreen Photo', type: 'image', description: 'Main hero photo shown fullscreen on load and framed on scroll' },
       { group: 'hero', key: 'badge_text', label: 'Hero Badge Text', type: 'text' },
       { group: 'hero', key: 'headline', label: 'Hero Main Headline', type: 'text' },
       { group: 'hero', key: 'subtitle', label: 'Hero Subtitle Paragraph', type: 'textarea' },

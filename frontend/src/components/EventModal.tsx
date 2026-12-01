@@ -1,0 +1,87 @@
+'use client';
+
+import React from 'react';
+import { Calendar, MapPin, Tag, X } from 'lucide-react';
+
+interface EventModalProps {
+  event: any | null;
+  onClose: () => void;
+}
+
+/**
+ * Full-detail Neumorphic modal for inspecting an event summary and cover photo.
+ */
+export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
+  if (!event) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-w-xl w-full rounded-3xl bg-[#e8edf5] shadow-[12px_12px_28px_rgba(15,23,42,0.25),-8px_-8px_20px_rgba(255,255,255,0.6)] border border-white/80 overflow-hidden max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {event.coverImage && (
+          <div className="w-full max-h-72 bg-slate-900/5 overflow-hidden relative shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={event.coverImage}
+              alt={event.title}
+              className="w-full h-full object-cover object-top"
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close event summary"
+              className="absolute top-3 right-3 p-2 rounded-xl bg-[#e8edf5]/90 text-slate-700 hover:text-slate-900 shadow-md border border-white/80 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        <div className="p-6 space-y-4 overflow-y-auto">
+          {!event.coverImage && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close event summary"
+                className="p-2 rounded-xl text-slate-600 neu-btn"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ieee-blue">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{new Date(event.eventDate).toLocaleDateString()}</span>
+            <span className="px-2.5 py-0.5 rounded-full neu-pill text-[10px] uppercase tracking-wider text-slate-600">
+              {event.status === 'past' ? 'Conducted' : event.status}
+            </span>
+          </div>
+
+          <h2 className="text-xl font-extrabold text-slate-900 leading-snug">{event.title}</h2>
+
+          <div className="p-4 rounded-2xl neu-inset text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+            {event.description}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
+            <div className="flex items-center gap-2 neu-inset px-3 py-2.5 rounded-xl">
+              <MapPin className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
+              <span>{event.venue}</span>
+            </div>
+            <div className="flex items-center gap-2 neu-inset px-3 py-2.5 rounded-xl">
+              <Tag className="w-3.5 h-3.5 text-ieee-cyan shrink-0" />
+              <span className="capitalize font-semibold">Mode: {event.mode}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

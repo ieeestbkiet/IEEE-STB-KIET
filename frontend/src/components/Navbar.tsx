@@ -26,9 +26,9 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { label: navbarContent.nav_home || 'Home', href: '/' },
     { label: navbarContent.nav_events || 'Events', href: '/events' },
+    { label: navbarContent.nav_social || 'Social Hub', href: '/social' },
     { label: navbarContent.nav_team || 'Our Team', href: '/team' },
     { label: navbarContent.nav_research || 'Research', href: '/research' },
-    { label: navbarContent.nav_social || 'Social Hub', href: '/social' },
     { label: navbarContent.nav_sponsors || 'Sponsors', href: '/sponsors' },
     { label: navbarContent.nav_recruitment || 'Join IEEE', href: '/recruitment' },
   ];
