@@ -156,8 +156,7 @@ export default function DevelopersCornerAdminPage() {
               Developers Corner Manager
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Editable from the Super Admin panel. Displayed as a dedicated section just above the footer,
-              plus a small credit link in the footer bottom corner.
+              Editable from the Super Admin panel. Displayed directly inside the Developers Corner card in the site footer.
             </p>
           </div>
 

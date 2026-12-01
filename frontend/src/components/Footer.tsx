@@ -5,9 +5,47 @@ import Link from 'next/link';
 import useSWR from 'swr';
 import { Mail, MapPin, ExternalLink, Code2 } from 'lucide-react';
 import { fetcher } from '../lib/api';
+import { DevelopersCornerCard } from './DevelopersCorner';
+
+const BranchContactRows: React.FC<{ address?: string; email?: string; compact?: boolean }> = ({
+  address,
+  email,
+  compact = false,
+}) => {
+  if (!address && !email) return null;
+  const iconWrap = compact
+    ? 'shrink-0 text-ieee-blue'
+    : 'p-1.5 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff] text-ieee-blue shrink-0';
+
+  return (
+    <div className={compact ? 'pt-2 border-t border-slate-300/40 space-y-2 text-[11px] text-slate-600' : 'space-y-3 text-xs text-slate-600'}>
+      {address && (
+        <div className="flex items-start gap-2.5">
+          <div className={iconWrap}>
+            <MapPin className="w-3.5 h-3.5" />
+          </div>
+          <span>{address}</span>
+        </div>
+      )}
+      {email && (
+        <div className="flex items-center gap-2.5">
+          <div className={iconWrap}>
+            <Mail className="w-3.5 h-3.5" />
+          </div>
+          <a href={`mailto:${email}`} className="hover:text-ieee-blue transition font-medium truncate">
+            {email}
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const Footer: React.FC = () => {
   const { data: contentData } = useSWR('/content', fetcher);
+  const { data: devData } = useSWR('/dev-corner', fetcher);
+  const { data: sectionsData } = useSWR('/sections', fetcher);
+
   const dict = contentData?.dictionary || {};
   const footerContent = dict.footer || {};
   const brandingContent = dict.branding || {};
@@ -19,6 +57,11 @@ export const Footer: React.FC = () => {
   const email = footerContent.email || '';
   const copyright = footerContent.copyright || `© ${new Date().getFullYear()} IEEE Student Branch.`;
   const disclaimer = footerContent.disclaimer || '';
+
+  const devProfiles = devData?.data || [];
+  const devSection = sectionsData?.data?.find((s: any) => s.sectionKey === 'developers_corner');
+  const isDevCornerVisible = devSection ? devSection.isVisible : true;
+  const showDevCornerCard = isDevCornerVisible && devProfiles.length > 0;
 
   return (
     <footer className="bg-[#e8edf5] text-slate-600 border-t border-white/90 shadow-[0_-8px_24px_#c5d0e0] pt-16 pb-10 transition-colors">
@@ -46,6 +89,7 @@ export const Footer: React.FC = () => {
                 {disclaimer}
               </p>
             )}
+            {showDevCornerCard && <BranchContactRows address={address} email={email} compact />}
           </div>
 
           {/* Quick Links */}
@@ -112,30 +156,16 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Contact Details in Neumorphic Inset */}
-          {(address || email) ? (
+          {/* Developers Corner Card (or Contact Details Fallback) */}
+          {showDevCornerCard ? (
+            <DevelopersCornerCard
+              profiles={devProfiles}
+              title={devSection?.title || 'Developers Corner'}
+            />
+          ) : (address || email) ? (
             <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-ieee-blue">Branch Contact</h4>
-              <div className="space-y-3 text-xs text-slate-600">
-                {address && (
-                  <div className="flex items-start gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                      <MapPin className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
-                    </div>
-                    <span>{address}</span>
-                  </div>
-                )}
-                {email && (
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                      <Mail className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
-                    </div>
-                    <a href={`mailto:${email}`} className="hover:text-ieee-blue transition font-medium">
-                      {email}
-                    </a>
-                  </div>
-                )}
-              </div>
+              <BranchContactRows address={address} email={email} />
             </div>
           ) : (
             <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-center items-center text-center">

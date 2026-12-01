@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { SectionHeader } from '../components/SectionHeader';
-import { DevelopersCorner } from '../components/DevelopersCorner';
 import { EmptyState } from '../components/EmptyState';
 
 export default function HomePage() {
@@ -425,9 +424,6 @@ export default function HomePage() {
           </div>
         </section>
       )}
-
-      {/* 7. DEVELOPERS CORNER */}
-      {isSectionVisible('developers_corner') && <DevelopersCorner />}
     </div>
   );
 }
