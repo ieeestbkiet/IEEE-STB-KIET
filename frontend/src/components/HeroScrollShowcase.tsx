@@ -14,6 +14,33 @@ interface HeroScrollShowcaseProps {
   onJoinClick: () => void;
 }
 
+const buildCloudinaryUrl = (url: string, transform: string) => {
+  const marker = '/image/upload/';
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) return url;
+  const [prefix, rest] = url.split(marker);
+  // Avoid stacking transforms if already transformed
+  if (/^[a-z]_[^/]+\//.test(rest)) return url;
+  return `${prefix}${marker}${transform}/${rest}`;
+};
+
+const getHeroImageAttrs = (photoUrl: string) => {
+  if (!photoUrl.includes('res.cloudinary.com') || !photoUrl.includes('/image/upload/')) {
+    return { src: photoUrl };
+  }
+  const srcSet = [
+    `${buildCloudinaryUrl(photoUrl, 'w_768,c_limit,f_auto,q_auto:best,e_sharpen:40')} 768w`,
+    `${buildCloudinaryUrl(photoUrl, 'w_1280,c_scale,f_auto,q_auto:best,e_sharpen:40')} 1280w`,
+    `${buildCloudinaryUrl(photoUrl, 'w_1920,c_scale,f_auto,q_auto:best,e_sharpen:40')} 1920w`,
+    `${buildCloudinaryUrl(photoUrl, 'w_2560,c_limit,f_auto,q_auto:best,e_sharpen:30')} 2560w`,
+  ].join(', ');
+
+  return {
+    src: buildCloudinaryUrl(photoUrl, 'w_1920,c_scale,f_auto,q_auto:best,e_sharpen:40'),
+    srcSet,
+    sizes: '100vw',
+  };
+};
+
 /**
  * Full-screen hero showcase on load that smoothly frames into a compact top banner as the user scrolls down.
  */
@@ -107,8 +134,10 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
         {/* Crisp Full-Bleed Branch Photo */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={photoUrl}
+          {...getHeroImageAttrs(photoUrl)}
           alt="IEEE Student Branch KIET Group Photo"
+          decoding="sync"
+          fetchPriority="high"
           className="w-full h-full object-cover object-[center_12%] select-none"
         />
 
