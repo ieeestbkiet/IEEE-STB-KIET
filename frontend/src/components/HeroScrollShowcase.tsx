@@ -57,7 +57,6 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
   const sectionRef = useRef<HTMLElement>(null);
   const [morphProgress, setMorphProgress] = useState(0);
   const [heroHeight, setHeroHeight] = useState(760);
-  const [viewportWidth, setViewportWidth] = useState(1280);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -66,10 +65,8 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
 
     const measureAndUpdate = () => {
       const vh = window.innerHeight;
-      const vw = window.innerWidth;
       const measuredH = sectionRef.current?.offsetHeight || Math.max(560, vh);
       setHeroHeight(measuredH);
-      setViewportWidth(vw);
 
       const morphDistance = Math.max(220, Math.round(measuredH * 0.42));
       const p = Math.min(1, Math.max(0, window.scrollY / morphDistance));
@@ -95,19 +92,15 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
 
   const p = reducedMotion ? 0 : morphProgress;
 
-  // Target width shrinks smoothly from full viewport (100vw) to centered editorial frame
-  const targetMaxWidth = Math.min(1080, Math.max(300, viewportWidth - 32));
-  const frameWidth = viewportWidth - (viewportWidth - targetMaxWidth) * p;
-
-  // Morphs height so remaining visible hero slice holds the framed banner cleanly below the 80px fixed navbar
+  // Fits full width edge-to-edge on both sides while height settles cleanly below the 80px navbar
   const morphDistance = Math.max(220, Math.round(heroHeight * 0.42));
-  const targetHeight = Math.max(220, heroHeight - morphDistance - 104);
+  const targetHeight = Math.max(240, heroHeight - morphDistance - 80);
   const frameHeight = heroHeight - (heroHeight - targetHeight) * p;
-  const bottomOffset = 12 * p;
-  const radiusPx = 28 * p;
 
-  const fullScreenOpacity = Math.max(0, 1 - p * 2.4);
-  const dockedBarOpacity = Math.max(0, (p - 0.35) / 0.65);
+  const fullScreenOpacity = Math.max(0, 1 - p * 2.1);
+  const darkScrimOpacity = Math.max(0, 1 - p * 1.5);
+  const bottomFadeOpacity = p;
+  const imgObjectY = 12 + 10 * p;
 
   return (
     <section
@@ -115,21 +108,12 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
       ref={sectionRef}
       className="relative w-full h-screen min-h-[560px] bg-[#e8edf5] overflow-hidden"
     >
-      {/* Animated Photo Frame: Fullscreen at scroll=0 -> Docked Framed Top Banner on scroll */}
+      {/* Full-Width Photo Container: Fits both left & right sides cleanly on scroll */}
       <div
         style={{
-          width: p === 0 ? '100%' : `${frameWidth}px`,
           height: p === 0 ? '100%' : `${frameHeight}px`,
-          bottom: `${bottomOffset}px`,
-          borderRadius: `${radiusPx}px`,
-          boxShadow:
-            p > 0.05
-              ? `12px 12px 28px rgba(197, 208, 224, ${p * 0.95}), -12px -12px 28px rgba(255, 255, 255, ${p * 0.95})`
-              : 'none',
-          borderWidth: p > 0.05 ? '2px' : '0px',
-          borderColor: 'rgba(255, 255, 255, 0.85)',
         }}
-        className="absolute left-1/2 -translate-x-1/2 overflow-hidden bg-[#001a38] border-solid transition-[box-shadow,border-width] duration-200 will-change-transform"
+        className="absolute inset-x-0 bottom-0 w-full overflow-hidden bg-[#e8edf5] will-change-transform"
       >
         {/* Crisp Full-Bleed Branch Photo */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,11 +122,21 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
           alt="IEEE Student Branch KIET Group Photo"
           decoding="sync"
           fetchPriority="high"
-          className="w-full h-full object-cover object-[center_12%] select-none"
+          style={{ objectPosition: `center ${imgObjectY}%` }}
+          className="w-full h-full object-cover select-none"
         />
 
-        {/* Subtle Top Vignette + Lower Scrim (keeps faces & wall banner crystal clear) */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#001a38]/25 via-transparent to-[#001228]/90 pointer-events-none" />
+        {/* Initial Dark Readability Scrim (fades away smoothly as user scrolls) */}
+        <div
+          style={{ opacity: darkScrimOpacity }}
+          className="absolute inset-0 bg-gradient-to-b from-[#001a38]/25 via-transparent to-[#001228]/90 pointer-events-none"
+        />
+
+        {/* Seamless Bottom Fade into Page Background (#e8edf5) on Scroll */}
+        <div
+          style={{ opacity: bottomFadeOpacity }}
+          className="absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-[#e8edf5] via-[#e8edf5]/70 to-transparent pointer-events-none"
+        />
 
         {/* Expanded Full-Screen Hero Overlay (visible at load, fades cleanly as you scroll) */}
         <div
@@ -193,34 +187,6 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
             <span>Scroll to explore</span>
             <ChevronDown className="w-4 h-4 animate-bounce" />
           </button>
-        </div>
-
-        {/* Condensed Docked Banner Bar (fades in smoothly when settled at top of page) */}
-        <div
-          style={{
-            opacity: dockedBarOpacity,
-            pointerEvents: dockedBarOpacity > 0.2 ? 'auto' : 'none',
-          }}
-          className="absolute inset-x-0 bottom-0 z-10 px-5 sm:px-8 py-4 bg-gradient-to-t from-[#001228]/90 via-[#001a38]/60 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-300 block">
-              {badgeText}
-            </span>
-            <p className="text-sm sm:text-base font-extrabold text-white truncate">
-              {headline}
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onExploreClick}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 transition flex items-center gap-1.5"
-            >
-              <span>{primaryCta}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       </div>
     </section>

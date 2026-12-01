@@ -134,7 +134,7 @@ export default function HomePage() {
       {/* 2. EVENTS SECTION                                                     */}
       {/* ===================================================================== */}
       {isSectionVisible('events') && (
-        <section id="events" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section id="events" className="scroll-mt-20 pt-10 pb-20 border-b border-white/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
