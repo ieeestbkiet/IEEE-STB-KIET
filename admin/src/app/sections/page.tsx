@@ -37,9 +37,7 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 5 },
   { sectionKey: 'recruitment', title: 'Join Our Branch', subtitle: 'IEEE Student Branch Recruitment & Membership', orderIndex: 6 },
   { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 7 },
-  { sectionKey: 'about', title: 'About Our Student Branch', subtitle: 'Department & Branch Legacy', orderIndex: 8 },
-  { sectionKey: 'highlights', title: 'Branch Highlights', subtitle: 'Key Milestones & Achievements', orderIndex: 9 },
-  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 10 },
+  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 8 },
 ];
 
 export default function SectionConfigPage() {

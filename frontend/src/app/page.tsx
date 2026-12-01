@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Calendar,
   Quote,
-  ShieldCheck,
   ChevronRight,
   ExternalLink,
   Share2,
@@ -24,7 +23,7 @@ import { fetcher } from '../lib/api';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyState } from '../components/EmptyState';
 import { HeroScrollShowcase } from '../components/HeroScrollShowcase';
-import { ScrollReveal, ScrollStoryRail, StoryStep } from '../components/ScrollReveal';
+import { ScrollReveal } from '../components/ScrollReveal';
 import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
 
@@ -60,8 +59,6 @@ export default function HomePage() {
 
   const dict = contentData?.dictionary || {};
   const heroContent = dict.hero || {};
-  const aboutContent = dict.about || {};
-  const highlightsContent = dict.highlights || {};
 
   const sectionsList = sectionsData?.data || [];
   const sectionMap = useMemo(() => {
@@ -111,22 +108,8 @@ export default function HomePage() {
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
-  const storySteps: StoryStep[] = useMemo(() => {
-    const steps: StoryStep[] = [];
-    if (isSectionVisible('hero')) steps.push({ id: 'home', label: 'Home' });
-    if (isSectionVisible('events')) steps.push({ id: 'events', label: 'Events' });
-    if (isSectionVisible('social')) steps.push({ id: 'social', label: 'Social' });
-    if (isSectionVisible('team')) steps.push({ id: 'team', label: 'Team' });
-    if (isSectionVisible('research')) steps.push({ id: 'research', label: 'Research' });
-    if (isSectionVisible('sponsors')) steps.push({ id: 'sponsors', label: 'Sponsors' });
-    if (isSectionVisible('recruitment')) steps.push({ id: 'join', label: 'Join Team' });
-    return steps;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectionsList]);
-
   return (
     <div className="flex flex-col min-h-screen bg-[#e8edf5]">
-      <ScrollStoryRail steps={storySteps} />
 
       {/* ===================================================================== */}
       {/* 1. HOME HERO SHOWCASE (Full-screen Photo -> Docks at top on scroll)   */}
@@ -677,89 +660,6 @@ export default function HomePage() {
                   </div>
                 </ScrollReveal>
               ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================================================================== */}
-      {/* 9. ABOUT OUR BRANCH & HIGHLIGHTS                                      */}
-      {/* ===================================================================== */}
-      {isSectionVisible('about') && (
-        <section id="about" className="scroll-mt-20 py-20 border-b border-white/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <ScrollReveal variant="slide-left">
-                <div className="p-8 sm:p-10 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80">
-                  <span className="inline-block px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#e8edf5] text-ieee-blue shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80 mb-4">
-                    {aboutContent.badge || 'About Our Branch'}
-                  </span>
-                  <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                    {aboutContent.section_title || 'Advancing Technology for Humanity'}
-                  </h2>
-                  <p className="mt-4 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                    {aboutContent.description ||
-                      'IEEE Student Branch at KIET Group of Institutions is dedicated to cultivating technical excellence, research capability, and leadership among students through workshops, hackathons, and global networking opportunities.'}
-                  </p>
-
-                  {(aboutContent.point_1 || aboutContent.point_2) && (
-                    <div className="mt-6 space-y-3 text-xs text-slate-700">
-                      {aboutContent.point_1 && (
-                        <div className="flex items-center gap-2.5">
-                          <div className="p-1 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                          </div>
-                          <span className="font-medium">{aboutContent.point_1}</span>
-                        </div>
-                      )}
-                      {aboutContent.point_2 && (
-                        <div className="flex items-center gap-2.5">
-                          <div className="p-1 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                          </div>
-                          <span className="font-medium">{aboutContent.point_2}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="mt-8">
-                    <Link
-                      href="/team"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-ieee-blue bg-[#e8edf5] shadow-[4px_4px_10px_#c5d0e0,-4px_-4px_10px_#ffffff] hover:shadow-[2px_2px_5px_#c5d0e0,-2px_-2px_5px_#ffffff] border border-white/80 transition"
-                    >
-                      <span>{aboutContent.cta_text || 'Meet Our Core Team & Leads'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                </div>
-              </ScrollReveal>
-
-              {(highlightsContent.members_count ||
-                highlightsContent.events_count ||
-                highlightsContent.papers_count ||
-                highlightsContent.awards_count) && (
-                <ScrollReveal variant="slide-right">
-                  <div className="grid grid-cols-2 gap-6">
-                    {[
-                      { val: highlightsContent.members_count, label: 'Student Members' },
-                      { val: highlightsContent.events_count, label: 'Events & Workshops' },
-                      { val: highlightsContent.papers_count, label: 'Research Publications' },
-                      { val: highlightsContent.awards_count, label: 'Section Awards' },
-                    ]
-                      .filter((m) => m.val)
-                      .map((metric) => (
-                        <div
-                          key={metric.label}
-                          className="p-7 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 text-center"
-                        >
-                          <p className="text-3xl sm:text-4xl font-black text-ieee-blue">{metric.val}</p>
-                          <p className="text-xs font-semibold text-slate-600 mt-2">{metric.label}</p>
-                        </div>
-                      ))}
-                  </div>
-                </ScrollReveal>
-              )}
             </div>
           </div>
         </section>
