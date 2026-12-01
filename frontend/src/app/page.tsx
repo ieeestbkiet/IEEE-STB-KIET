@@ -609,54 +609,67 @@ export default function HomePage() {
             </ScrollReveal>
 
             <div
-              className={`grid grid-cols-1 md:grid-cols-2 gap-8 justify-center ${
-                dignitaries.length >= 3 ? 'lg:grid-cols-3' : 'max-w-4xl mx-auto'
+              className={`grid gap-8 mx-auto ${
+                dignitaries.length === 1
+                  ? 'grid-cols-1 max-w-xs'
+                  : dignitaries.length === 2
+                  ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl'
+                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl'
               }`}
             >
               {dignitaries.map((dig: any, idx: number) => (
                 <ScrollReveal key={dig._id} variant="fade-scale" delay={idx * 100}>
-                  <div className="h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] transition-all">
+                  <div className="h-full p-5 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-center hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
                     <div>
-                      <div className="flex items-center gap-4 mb-4">
+                      {/* Vertical Framed Portrait */}
+                      <div className="w-full h-60 rounded-2xl overflow-hidden bg-[#e8edf5] p-1.5 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] border border-white/80 mb-5">
                         {dig.photoUrl ? (
-                          <div className="w-20 h-20 rounded-2xl overflow-hidden bg-[#e8edf5] p-1 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] shrink-0 border border-white/80">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={dig.photoUrl}
-                              alt={dig.name}
-                              className="w-full h-full object-cover object-top rounded-xl"
-                            />
-                          </div>
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={dig.photoUrl}
+                            alt={dig.name}
+                            className="w-full h-full object-cover object-top rounded-xl"
+                          />
                         ) : (
-                          <div className="w-20 h-20 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] text-ieee-blue font-bold flex items-center justify-center shrink-0 text-xl border border-white/80">
+                          <div className="w-full h-full rounded-xl bg-[#e8edf5] text-ieee-blue font-black flex items-center justify-center text-4xl">
                             {dig.name.charAt(0)}
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <h3 className="text-base font-bold text-slate-900">{dig.name}</h3>
-                          <p className="text-xs font-semibold text-ieee-blue">{dig.designation}</p>
-                          {dig.institution && (
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{dig.institution}</p>
-                          )}
-                          {dig.email && (
-                            <a
-                              href={`mailto:${dig.email}`}
-                              className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 hover:text-ieee-blue font-medium mt-1.5 transition"
-                            >
-                              <Mail className="w-3 h-3 text-ieee-blue shrink-0" />
-                              <span className="truncate">{dig.email}</span>
-                            </a>
-                          )}
-                        </div>
+                      </div>
+
+                      <div className="px-2 space-y-1.5">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-ieee-blue">
+                          {dig.designation}
+                        </p>
+                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
+                          {dig.name}
+                        </h3>
+                        {dig.institution && (
+                          <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                            {dig.institution}
+                          </p>
+                        )}
                       </div>
 
                       {dig.quote && (
-                        <div className="p-4 bg-[#e8edf5] rounded-2xl text-xs italic text-slate-600 flex items-start gap-2.5 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] border border-white/60">
+                        <div className="mt-4 p-3.5 bg-[#e8edf5] rounded-2xl text-xs italic text-slate-600 flex items-start gap-2 text-left shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] border border-white/60">
                           <Quote className="w-4 h-4 text-ieee-blue shrink-0 mt-0.5" />
                           <p className="leading-relaxed">&quot;{dig.quote}&quot;</p>
                         </div>
                       )}
                     </div>
+
+                    {dig.email && (
+                      <div className="mt-5 pt-3.5 border-t border-slate-300/40 flex justify-center">
+                        <a
+                          href={`mailto:${dig.email}`}
+                          className="neu-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-bold text-slate-700 hover:text-ieee-blue transition max-w-full"
+                        >
+                          <Mail className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
+                          <span className="truncate">{dig.email}</span>
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </ScrollReveal>
               ))}
