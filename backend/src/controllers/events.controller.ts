@@ -9,7 +9,8 @@ export const getPublicEvents = async (req: Request, res: Response) => {
     const filter: any = { isPublished: true };
     if (status) filter.status = status;
 
-    const query = Event.find(filter).sort({ eventDate: status === 'past' ? -1 : 1 });
+    const sortDirection = status === 'upcoming' ? 1 : -1;
+    const query = Event.find(filter).sort({ eventDate: sortDirection });
     if (limit) query.limit(Number(limit));
 
     const events = await query.exec();

@@ -34,11 +34,10 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'about', title: 'About Our Student Branch', subtitle: 'Department & Branch Legacy', orderIndex: 2 },
   { sectionKey: 'highlights', title: 'Branch Highlights', subtitle: 'Key Milestones & Achievements', orderIndex: 3 },
   { sectionKey: 'events', title: 'Upcoming & Past Events', subtitle: 'Workshops, Hackathons & Seminars', orderIndex: 4 },
-  { sectionKey: 'activities', title: 'Our Activities', subtitle: 'Technical & Professional Engagements', orderIndex: 5 },
-  { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 6 },
-  { sectionKey: 'social', title: "What's Happening at IEEE", subtitle: 'Social Media Updates & Live Moments', orderIndex: 7 },
-  { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 8 },
-  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 9 },
+  { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 5 },
+  { sectionKey: 'social', title: "What's Happening at IEEE", subtitle: 'Social Media Updates & Live Moments', orderIndex: 6 },
+  { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 7 },
+  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 8 },
 ];
 
 export default function SectionConfigPage() {

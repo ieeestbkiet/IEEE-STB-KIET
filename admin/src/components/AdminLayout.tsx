@@ -11,7 +11,6 @@ import {
   Sliders,
   Award,
   Calendar,
-  Activity,
   BookOpen,
   Share2,
   DollarSign,
@@ -103,12 +102,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       href: '/events',
       icon: Calendar,
       show: isSuperAdmin || hasPermission('events', 'view'),
-    },
-    {
-      label: 'Activities',
-      href: '/activities',
-      icon: Activity,
-      show: isSuperAdmin || hasPermission('activities', 'view'),
     },
     {
       label: 'Research Papers',

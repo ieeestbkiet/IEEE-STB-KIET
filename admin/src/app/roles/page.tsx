@@ -24,7 +24,6 @@ const SECTIONS = [
   { key: 'dignitaries', label: 'Dignitaries (Home Honor Section)' },
   { key: 'members', label: 'Members & Core Team' },
   { key: 'events', label: 'Events' },
-  { key: 'activities', label: 'Activities' },
   { key: 'research_papers', label: 'Research Papers' },
   { key: 'social_posts', label: 'Social Media Posts' },
   { key: 'sponsors', label: 'Sponsors' },

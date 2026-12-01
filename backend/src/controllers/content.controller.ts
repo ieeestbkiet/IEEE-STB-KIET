@@ -152,7 +152,6 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
       { group: 'navbar', key: 'nav_home', label: 'Nav Link: Home', type: 'text' },
       { group: 'navbar', key: 'nav_events', label: 'Nav Link: Events', type: 'text' },
       { group: 'navbar', key: 'nav_team', label: 'Nav Link: Team', type: 'text' },
-      { group: 'navbar', key: 'nav_activities', label: 'Nav Link: Activities', type: 'text' },
       { group: 'navbar', key: 'nav_research', label: 'Nav Link: Research', type: 'text' },
       { group: 'navbar', key: 'nav_social', label: 'Nav Link: Social', type: 'text' },
       { group: 'navbar', key: 'nav_sponsors', label: 'Nav Link: Sponsors', type: 'text' },

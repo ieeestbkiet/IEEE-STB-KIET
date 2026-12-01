@@ -23,7 +23,8 @@ export default function HomePage() {
 
   // Real-time fetch of entities
   const { data: dignitariesRes } = useSWR('/dignitaries', fetcher, { revalidateOnFocus: true });
-  const { data: eventsRes } = useSWR('/events?status=upcoming&limit=3', fetcher, { revalidateOnFocus: true });
+  const { data: upcomingEventsRes } = useSWR('/events?status=upcoming&limit=3', fetcher, { revalidateOnFocus: true });
+  const { data: pastEventsRes } = useSWR('/events?status=past&limit=3', fetcher, { revalidateOnFocus: true });
   const { data: socialRes } = useSWR('/social?limit=4', fetcher, { revalidateOnFocus: true });
   const { data: sponsorsRes } = useSWR('/sponsors', fetcher, { revalidateOnFocus: true });
 
@@ -50,7 +51,9 @@ export default function HomePage() {
   };
 
   const dignitaries = dignitariesRes?.data || [];
-  const events = eventsRes?.data || [];
+  const upcomingEvents = upcomingEventsRes?.data || [];
+  const events = upcomingEvents.length > 0 ? upcomingEvents : (pastEventsRes?.data || []);
+  const showingUpcoming = upcomingEvents.length > 0;
   const socialPosts = socialRes?.data || [];
   const sponsors = sponsorsRes?.data || [];
 
@@ -242,14 +245,14 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 4. UPCOMING EVENTS PREVIEW */}
+      {/* 4. EVENTS PREVIEW */}
       {isSectionVisible('events') && (
         <section className="py-20 border-b border-white/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12">
               <div>
                 <SectionHeader
-                  badge="What's Next"
+                  badge={showingUpcoming ? "What's Next" : 'Branch Highlights'}
                   title={getSectionTitle('events', 'Events & Hackathons')}
                   subtitle={getSectionSubtitle('events')}
                   centered={false}
@@ -287,7 +290,7 @@ export default function HomePage() {
                             <img
                               src={evt.coverImage}
                               alt={evt.title}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-top"
                             />
                           </div>
                         </div>

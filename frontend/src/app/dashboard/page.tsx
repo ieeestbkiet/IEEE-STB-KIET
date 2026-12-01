@@ -264,7 +264,7 @@ export default function MemberDashboardPage() {
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-800">Events & Activities Participated</h3>
+              <h3 className="text-lg font-bold text-slate-800">Events Participated</h3>
               <p className="text-xs text-slate-500 font-medium">
                 Record of technical workshops, seminars, and sessions you registered for
               </p>
