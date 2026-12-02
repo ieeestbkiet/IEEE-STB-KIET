@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import { motion, useReducedMotion } from 'motion/react';
-import { Mail, MapPin, ExternalLink, Code2 } from 'lucide-react';
+import { Mail, MapPin, ExternalLink, Code2, Linkedin, Instagram } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { DevelopersCornerCard } from './DevelopersCorner';
 import { CardGlow } from './CardGlow';
@@ -60,6 +60,23 @@ export const Footer: React.FC = () => {
   const email = footerContent.email || '';
   const copyright = footerContent.copyright || `© ${new Date().getFullYear()} IEEE Student Branch.`;
   const disclaimer = footerContent.disclaimer || '';
+  const linkedinUrl =
+    footerContent.linkedin_url || 'https://www.linkedin.com/in/ieee-stb-kiet-664263433/';
+  const instagramUrl = footerContent.instagram_url || 'https://www.instagram.com/ieee.kiet';
+  const socialLinks = [
+    {
+      href: linkedinUrl,
+      label: 'LinkedIn',
+      hoverClass: 'hover:text-[#0077b5]',
+      Icon: Linkedin,
+    },
+    {
+      href: instagramUrl,
+      label: 'Instagram',
+      hoverClass: 'hover:text-pink-600',
+      Icon: Instagram,
+    },
+  ].filter((item) => Boolean(item.href));
 
   const devProfiles = devData?.data || [];
   const devSection = sectionsData?.data?.find((s: any) => s.sectionKey === 'developers_corner');
@@ -213,6 +230,23 @@ export const Footer: React.FC = () => {
               <p className="text-[11px] text-slate-500 italic pt-1">
                 {disclaimer}
               </p>
+            )}
+            {socialLinks.length > 0 && (
+              <div className="flex items-center gap-3 pt-1">
+                {socialLinks.map(({ href, label, hoverClass, Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`IEEE STB KIET ${label}`}
+                    title={label}
+                    className={`w-10 h-10 rounded-full bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80 flex items-center justify-center text-slate-600 ${hoverClass} transition-all`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </a>
+                ))}
+              </div>
             )}
             {showDevCornerCard && <BranchContactRows address={address} email={email} compact />}
           </div>
