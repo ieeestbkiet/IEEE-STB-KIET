@@ -119,6 +119,24 @@ function wrapTextLines(
   return lines;
 }
 
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 function paintCardCanvas(
   canvas: HTMLCanvasElement,
   evt: GalleryEventItem,
@@ -133,47 +151,71 @@ function paintCardCanvas(
 
   ctx.clearRect(0, 0, w, h);
 
-  // Clean IEEE blue gradient backdrop (also serves seamlessly if coverImage is missing/unloaded)
-  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-  bgGrad.addColorStop(0, "#002855");
-  bgGrad.addColorStop(0.55, "#00629b");
-  bgGrad.addColorStop(1, "#0284c7");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, w, h);
+  // Light neumorphic outer card shape (#e8edf5 / #edf1f7) with crisp top-left highlight & bottom-right bevel
+  ctx.save();
+  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 38);
+  ctx.fillStyle = "#edf1f7";
+  ctx.fill();
+  ctx.clip();
+
+  // Subtle top-left white neumorphic rim glow & bottom-right slate bevel
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+  ctx.lineWidth = 5;
+  drawRoundedRectPath(ctx, 3, 3, w - 6, h - 6, 37);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(197, 208, 224, 0.95)";
+  ctx.lineWidth = 3;
+  drawRoundedRectPath(ctx, 1.5, 1.5, w - 3, h - 3, 38);
+  ctx.stroke();
+
+  // Top photo frame (completely bright and unobscured—no dark gradient overlay)
+  const pad = 22;
+  const photoW = w - pad * 2;
+  const photoH = 368;
+  ctx.save();
+  drawRoundedRectPath(ctx, pad, pad, photoW, photoH, 26);
+  ctx.clip();
+
+  const photoBg = ctx.createLinearGradient(pad, pad, pad + photoW, pad + photoH);
+  photoBg.addColorStop(0, "#dbe5f2");
+  photoBg.addColorStop(1, "#cbd8ea");
+  ctx.fillStyle = photoBg;
+  ctx.fillRect(pad, pad, photoW, photoH);
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
     const imgRatio = img.naturalWidth / img.naturalHeight;
-    const targetRatio = w / h;
-    let drawW = w;
-    let drawH = h;
-    let offsetX = 0;
-    let offsetY = 0;
+    const targetRatio = photoW / photoH;
+    let drawW = photoW;
+    let drawH = photoH;
+    let offsetX = pad;
+    let offsetY = pad;
 
     if (imgRatio > targetRatio) {
-      drawW = h * imgRatio;
-      offsetX = (w - drawW) * 0.5;
+      drawW = photoH * imgRatio;
+      offsetX = pad + (photoW - drawW) * 0.5;
     } else {
-      drawH = w / imgRatio;
-      // Bias slightly toward top so group portraits/banners keep heads intact
-      offsetY = (h - drawH) * 0.22;
+      drawH = photoW / imgRatio;
+      offsetY = pad + (photoH - drawH) * 0.16;
     }
     ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  } else {
+    // Clean minimal fallback glyph when cover image is absent
+    ctx.fillStyle = "#00629b";
+    ctx.font = "800 32px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("IEEE EVENT", w / 2, pad + photoH / 2 + 10);
+    ctx.textAlign = "left";
   }
 
-  // Bottom readability scrim
-  const scrim = ctx.createLinearGradient(0, h * 0.44, 0, h);
-  scrim.addColorStop(0, "rgba(0, 18, 42, 0)");
-  scrim.addColorStop(0.45, "rgba(0, 18, 42, 0.55)");
-  scrim.addColorStop(1, "rgba(0, 14, 34, 0.94)");
-  ctx.fillStyle = scrim;
-  ctx.fillRect(0, h * 0.44, w, h * 0.56);
-
-  // Subtle crisp frame hairline
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  // Soft inset photo border highlight
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
   ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+  drawRoundedRectPath(ctx, pad + 1.5, pad + 1.5, photoW - 3, photoH - 3, 25);
+  ctx.stroke();
+  ctx.restore();
 
-  const padX = 32;
+  // Date pill (neumorphic inset tag)
   const formattedDate = evt.eventDate
     ? new Date(evt.eventDate).toLocaleDateString("en-IN", {
         day: "2-digit",
@@ -182,34 +224,81 @@ function paintCardCanvas(
       })
     : "IEEE EVENT";
 
-  // Title lines measured bottom-up so caption spacing stays clean regardless of 1 vs 2 lines
-  ctx.font = "800 31px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  const titleLines = wrapTextLines(ctx, evt.title || "IEEE Event", w - padX * 2, 2);
-  const lineHeight = 38;
-  const ctaY = h - 30;
-  const titleBottomY = ctaY - 30;
-  const titleTopY = titleBottomY - (titleLines.length - 1) * lineHeight;
+  const pillX = pad + 2;
+  const pillY = pad + photoH + 22;
+  ctx.font = "700 19px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  const dateText = formattedDate.toUpperCase();
+  const dateWidth = ctx.measureText(dateText).width;
+  const pillW = Math.min(photoW, dateWidth + 36);
+  const pillH = 38;
 
-  // Date eyebrow
-  ctx.font = "700 18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#38bdf8";
-  ctx.fillText(formattedDate.toUpperCase(), padX, titleTopY - 36);
+  ctx.fillStyle = "#e1e8f3";
+  drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 12);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(197, 208, 224, 0.85)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
-  // Event title
-  ctx.font = "800 31px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#00629b";
+  ctx.fillText(dateText, pillX + 18, pillY + 25);
+
+  // Crisp dark slate Event Title on light #e8edf5 card body
+  ctx.font = "800 28px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillStyle = "#0f172a";
+  const titleLines = wrapTextLines(ctx, evt.title || "IEEE Event", photoW - 4, 2);
+  const titleStartY = pillY + pillH + 40;
   titleLines.forEach((line, i) => {
-    ctx.fillText(line, padX, titleTopY + i * lineHeight);
+    ctx.fillText(line, pad + 2, titleStartY + i * 35);
   });
 
-  // Action hint
-  ctx.font = "600 18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#cbd5e1";
-  const actionLabel =
-    evt.registrationLink && evt.status !== "past"
-      ? "View & Register →"
-      : "Click to view summary →";
-  ctx.fillText(actionLabel, padX, ctaY);
+  // Subtle venue line anchored cleanly below title
+  if (evt.venue) {
+    ctx.font = "500 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = "#475569";
+    const venueLines = wrapTextLines(ctx, evt.venue, photoW - 4, 1);
+    const venueY = titleStartY + (titleLines.length - 1) * 35 + 36;
+    if (venueLines[0]) {
+      ctx.fillText(venueLines[0], pad + 2, venueY);
+    }
+  }
+
+  // Bottom neumorphic action button (solid IEEE blue for open registration, light neumorphic for summary)
+  const btnX = pad;
+  const btnY = h - pad - 66;
+  const btnW = photoW;
+  const btnH = 66;
+  const isRegister = Boolean(evt.registrationLink && evt.status !== "past");
+
+  drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 20);
+  if (isRegister) {
+    const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY + btnH);
+    btnGrad.addColorStop(0, "#00629b");
+    btnGrad.addColorStop(1, "#0072ce");
+    ctx.fillStyle = btnGrad;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#e8edf5";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(197, 208, 224, 0.95)";
+    ctx.lineWidth = 1.5;
+    drawRoundedRectPath(ctx, btnX + 1, btnY + 1, btnW - 2, btnH - 2, 19);
+    ctx.stroke();
+  }
+
+  ctx.font = "700 21px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillStyle = isRegister ? "#ffffff" : "#00629b";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    isRegister ? "Register Now ↗" : "View Event Summary",
+    w / 2,
+    btnY + 41,
+  );
+  ctx.textAlign = "left";
+
+  ctx.restore();
 }
 
 function createCardGeometry(
@@ -315,7 +404,6 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       const offscreen = document.createElement("canvas");
       paintCardCanvas(offscreen, evt, null);
       const texture = new THREE.CanvasTexture(offscreen);
-      texture.colorSpace = THREE.SRGBColorSpace;
       texture.minFilter = THREE.LinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = false;
