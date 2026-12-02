@@ -86,15 +86,11 @@ export default function HomePage() {
   const showingUpcoming = upcomingEvents.length > 0;
 
   const socialPosts = socialRes?.data || [];
-  const coreTeam = (membersRes?.grouped?.core_team || []).slice(0, 4);
+  const coreTeam = membersRes?.grouped?.core_team || [];
   const regularMembers = [
     ...(membersRes?.grouped?.regular_member || []),
     ...(membersRes?.grouped?.content_member || []),
-  ].slice(0, 4);
-  const totalMembersCount =
-    (membersRes?.grouped?.core_team?.length || 0) +
-    (membersRes?.grouped?.regular_member?.length || 0) +
-    (membersRes?.grouped?.content_member?.length || 0);
+  ];
 
   const papers = (researchRes?.data || []).slice(0, 3);
   const sponsors = sponsorsRes?.data || [];
@@ -264,7 +260,7 @@ export default function HomePage() {
                 <div className="mb-12">
                   <SectionActionButton
                     href="/team"
-                    label={`View Full Team (${totalMembersCount || 'All'})`}
+                    label="Search Team Directory"
                   />
                 </div>
               </div>
@@ -289,19 +285,15 @@ export default function HomePage() {
                         <h3 className="text-xl font-extrabold text-slate-800 tracking-tight">
                           Executive Core Leads
                         </h3>
-                        <Link
-                          href="/team"
-                          className="text-xs font-bold text-ieee-blue hover:underline flex items-center gap-1"
-                        >
-                          <span>All Leads</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
+                        <span className="text-xs font-bold text-slate-500">
+                          {coreTeam.length} {coreTeam.length === 1 ? 'Lead' : 'Leads'}
+                        </span>
                       </div>
                     </ScrollReveal>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                       {coreTeam.map((member: any, idx: number) => (
-                        <ScrollReveal key={member._id} variant="fade-scale" delay={idx * 100}>
+                        <ScrollReveal key={member._id} variant="fade-scale" delay={(idx % 4) * 80}>
                           <CoreLeadCard member={member} index={idx} />
                         </ScrollReveal>
                       ))}
@@ -316,19 +308,15 @@ export default function HomePage() {
                         <h3 className="text-xl font-extrabold text-slate-800 tracking-tight">
                           Members & Innovators
                         </h3>
-                        <Link
-                          href="/team"
-                          className="text-xs font-bold text-ieee-blue hover:underline flex items-center gap-1"
-                        >
-                          <span>Meet All Members</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
+                        <span className="text-xs font-bold text-slate-500">
+                          {regularMembers.length} {regularMembers.length === 1 ? 'Member' : 'Members'}
+                        </span>
                       </div>
                     </ScrollReveal>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
                       {regularMembers.map((member: any, idx: number) => (
-                        <ScrollReveal key={member._id} variant="fade-up" delay={idx * 90}>
+                        <ScrollReveal key={member._id} variant="fade-up" delay={(idx % 4) * 80}>
                           <RegularMemberCard member={member} index={idx} />
                         </ScrollReveal>
                       ))}
