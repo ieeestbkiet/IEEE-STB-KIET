@@ -142,8 +142,8 @@ function paintCardCanvas(
   evt: GalleryEventItem,
   img?: HTMLImageElement | null,
 ) {
-  const w = 560;
-  const h = 720;
+  const w = 700;
+  const h = 900;
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   const ctx = canvas.getContext("2d");
@@ -153,28 +153,28 @@ function paintCardCanvas(
 
   // Light neumorphic outer card shape (#e8edf5 / #edf1f7) with crisp top-left highlight & bottom-right bevel
   ctx.save();
-  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 38);
+  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 44);
   ctx.fillStyle = "#edf1f7";
   ctx.fill();
   ctx.clip();
 
   // Subtle top-left white neumorphic rim glow & bottom-right slate bevel
   ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
-  ctx.lineWidth = 5;
-  drawRoundedRectPath(ctx, 3, 3, w - 6, h - 6, 37);
+  ctx.lineWidth = 6;
+  drawRoundedRectPath(ctx, 3, 3, w - 6, h - 6, 43);
   ctx.stroke();
 
   ctx.strokeStyle = "rgba(197, 208, 224, 0.95)";
-  ctx.lineWidth = 3;
-  drawRoundedRectPath(ctx, 1.5, 1.5, w - 3, h - 3, 38);
+  ctx.lineWidth = 3.5;
+  drawRoundedRectPath(ctx, 1.5, 1.5, w - 3, h - 3, 44);
   ctx.stroke();
 
-  // Top photo frame (completely bright and unobscured—no dark gradient overlay)
-  const pad = 22;
+  // Top photo frame (bright, taller, completely unobscured)
+  const pad = 28;
   const photoW = w - pad * 2;
-  const photoH = 368;
+  const photoH = 490;
   ctx.save();
-  drawRoundedRectPath(ctx, pad, pad, photoW, photoH, 26);
+  drawRoundedRectPath(ctx, pad, pad, photoW, photoH, 30);
   ctx.clip();
 
   const photoBg = ctx.createLinearGradient(pad, pad, pad + photoW, pad + photoH);
@@ -200,18 +200,17 @@ function paintCardCanvas(
     }
     ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
   } else {
-    // Clean minimal fallback glyph when cover image is absent
     ctx.fillStyle = "#00629b";
-    ctx.font = "800 32px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    ctx.font = "800 36px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("IEEE EVENT", w / 2, pad + photoH / 2 + 10);
+    ctx.fillText("IEEE EVENT", w / 2, pad + photoH / 2 + 12);
     ctx.textAlign = "left";
   }
 
   // Soft inset photo border highlight
   ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-  ctx.lineWidth = 3;
-  drawRoundedRectPath(ctx, pad + 1.5, pad + 1.5, photoW - 3, photoH - 3, 25);
+  ctx.lineWidth = 3.5;
+  drawRoundedRectPath(ctx, pad + 1.5, pad + 1.5, photoW - 3, photoH - 3, 28);
   ctx.stroke();
   ctx.restore();
 
@@ -225,51 +224,51 @@ function paintCardCanvas(
     : "IEEE EVENT";
 
   const pillX = pad + 2;
-  const pillY = pad + photoH + 22;
-  ctx.font = "700 19px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  const pillY = pad + photoH + 26;
+  ctx.font = "700 21px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   const dateText = formattedDate.toUpperCase();
   const dateWidth = ctx.measureText(dateText).width;
-  const pillW = Math.min(photoW, dateWidth + 36);
-  const pillH = 38;
+  const pillW = Math.min(photoW, dateWidth + 40);
+  const pillH = 44;
 
   ctx.fillStyle = "#e1e8f3";
-  drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 12);
+  drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 14);
   ctx.fill();
   ctx.strokeStyle = "rgba(197, 208, 224, 0.85)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.fillStyle = "#00629b";
-  ctx.fillText(dateText, pillX + 18, pillY + 25);
+  ctx.fillText(dateText, pillX + 20, pillY + 29);
 
-  // Crisp dark slate Event Title on light #e8edf5 card body
-  ctx.font = "800 28px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  // Crisp dark slate Event Title on light #edf1f7 card body
+  ctx.font = "800 33px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   ctx.fillStyle = "#0f172a";
   const titleLines = wrapTextLines(ctx, evt.title || "IEEE Event", photoW - 4, 2);
-  const titleStartY = pillY + pillH + 40;
+  const titleStartY = pillY + pillH + 46;
   titleLines.forEach((line, i) => {
-    ctx.fillText(line, pad + 2, titleStartY + i * 35);
+    ctx.fillText(line, pad + 2, titleStartY + i * 42);
   });
 
   // Subtle venue line anchored cleanly below title
   if (evt.venue) {
-    ctx.font = "500 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    ctx.font = "500 22px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
     ctx.fillStyle = "#475569";
     const venueLines = wrapTextLines(ctx, evt.venue, photoW - 4, 1);
-    const venueY = titleStartY + (titleLines.length - 1) * 35 + 36;
+    const venueY = titleStartY + (titleLines.length - 1) * 42 + 42;
     if (venueLines[0]) {
       ctx.fillText(venueLines[0], pad + 2, venueY);
     }
   }
 
-  // Bottom neumorphic action button (solid IEEE blue for open registration, light neumorphic for summary)
+  // Bottom neumorphic action button
   const btnX = pad;
-  const btnY = h - pad - 66;
+  const btnY = h - pad - 76;
   const btnW = photoW;
-  const btnH = 66;
+  const btnH = 76;
   const isRegister = Boolean(evt.registrationLink && evt.status !== "past");
 
-  drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 20);
+  drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 22);
   if (isRegister) {
     const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY + btnH);
     btnGrad.addColorStop(0, "#00629b");
@@ -280,21 +279,21 @@ function paintCardCanvas(
     ctx.fillStyle = "#e8edf5";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.strokeStyle = "rgba(197, 208, 224, 0.95)";
     ctx.lineWidth = 1.5;
-    drawRoundedRectPath(ctx, btnX + 1, btnY + 1, btnW - 2, btnH - 2, 19);
+    drawRoundedRectPath(ctx, btnX + 1, btnY + 1, btnW - 2, btnH - 2, 21);
     ctx.stroke();
   }
 
-  ctx.font = "700 21px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.font = "700 24px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   ctx.fillStyle = isRegister ? "#ffffff" : "#00629b";
   ctx.textAlign = "center";
   ctx.fillText(
     isRegister ? "Register Now ↗" : "View Event Summary",
     w / 2,
-    btnY + 41,
+    btnY + 47,
   );
   ctx.textAlign = "left";
 
@@ -352,6 +351,21 @@ function createCardGeometry(
   return { geo, cellW, cellH };
 }
 
+function getEdgeMetrics(
+  halfW: number,
+  cardW: number,
+  gapPx: number,
+  edgeRatio: number,
+) {
+  const centerPairHalfSpan = cardW + gapPx * 0.75;
+  const edgeStart = Math.max(
+    halfW * 0.42,
+    Math.min(halfW * Math.max(0.05, 1 - edgeRatio), centerPairHalfSpan),
+  );
+  const edgeWidth = Math.max(cardW * 0.65, halfW - edgeStart);
+  return { edgeStart, edgeWidth };
+}
+
 export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryProps> = ({
   events,
   onSelectEvent,
@@ -359,9 +373,9 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
   cellSize = 12,
   scatter = 140,
   edge = 0.45,
-  cardWidth = 280,
-  cardHeight = 360,
-  gap = 28,
+  cardWidth = 350,
+  cardHeight = 450,
+  gap = 36,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -445,7 +459,13 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       }
       slots = [];
 
-      activeCardW = width < 640 ? Math.min(cardWidth, Math.max(220, Math.floor(width * 0.68))) : cardWidth;
+      if (width < 640) {
+        activeCardW = Math.max(230, Math.min(310, Math.floor(width * 0.72)));
+      } else if (width < 1024) {
+        activeCardW = Math.min(320, Math.floor(width * 0.36));
+      } else {
+        activeCardW = Math.min(385, Math.max(330, Math.floor(width * 0.245)));
+      }
       activeCardH = Math.round(activeCardW * (cardHeight / cardWidth));
       step = activeCardW + gap;
 
@@ -453,6 +473,9 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       const repeats = Math.max(1, Math.ceil(neededVisible / events.length));
       const totalSlots = repeats * events.length;
       trackW = totalSlots * step;
+
+      const halfW = width / 2;
+      const { edgeStart, edgeWidth } = getEdgeMetrics(halfW, activeCardW, gap, edge);
 
       for (let i = 0; i < totalSlots; i++) {
         const eventIndex = i % events.length;
@@ -462,7 +485,6 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
           cellSize,
           i * 19,
         );
-        const halfW = width / 2;
         const mat = new THREE.ShaderMaterial({
           vertexShader: VERTEX_SHADER,
           fragmentShader: FRAGMENT_SHADER,
@@ -473,8 +495,8 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
             uMap: { value: textures[eventIndex].texture },
             uCardX: { value: 0 },
             uHalfW: { value: halfW },
-            uEdgeStart: { value: halfW * Math.max(0.05, 1 - edge) },
-            uEdgeWidth: { value: Math.max(activeCardW * 0.65, halfW * edge) },
+            uEdgeStart: { value: edgeStart },
+            uEdgeWidth: { value: edgeWidth },
             uScatter: { value: scatter },
             uCellSize: { value: new THREE.Vector2(cellW, cellH) },
             uReduceMotion: { value: prefersReducedMotion ? 1 : 0 },
@@ -605,8 +627,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     const updateSlotUniforms = () => {
       const halfW = viewW / 2;
       const cullLimit = halfW + activeCardW + scatter + 60;
-      const edgeStart = halfW * Math.max(0.05, 1 - edge);
-      const edgeWidth = Math.max(activeCardW * 0.65, halfW * edge);
+      const { edgeStart, edgeWidth } = getEdgeMetrics(halfW, activeCardW, gap, edge);
 
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
@@ -722,18 +743,19 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
             key={evt._id}
             type="button"
             onClick={() => onSelectEvent(evt)}
-            className="shrink-0 w-72 h-96 rounded-2xl overflow-hidden relative shadow-lg text-left"
+            className="shrink-0 w-80 h-[440px] rounded-3xl p-4 bg-[#edf1f7] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-left"
           >
-            {evt.coverImage && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={evt.coverImage} alt={evt.title} className="w-full h-full object-cover object-top" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#001228]/90 via-transparent to-transparent p-5 flex flex-col justify-end">
-              <span className="text-[11px] font-bold text-cyan-300 uppercase">
+            <div>
+              {evt.coverImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={evt.coverImage} alt={evt.title} className="w-full h-60 rounded-2xl object-cover object-top" />
+              )}
+              <span className="inline-block mt-3 text-[11px] font-bold text-ieee-blue uppercase">
                 {new Date(evt.eventDate).toLocaleDateString()}
               </span>
-              <h3 className="text-base font-extrabold text-white line-clamp-2 mt-1">{evt.title}</h3>
+              <h3 className="text-base font-extrabold text-slate-900 line-clamp-2 mt-1">{evt.title}</h3>
             </div>
+            <span className="text-xs font-bold text-ieee-blue">View Event Summary →</span>
           </button>
         ))}
       </div>
@@ -744,7 +766,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     <div className="w-full select-none">
       <div
         ref={containerRef}
-        className="relative w-full h-[320px] sm:h-[400px] overflow-hidden"
+        className="relative w-full h-[410px] sm:h-[470px] lg:h-[530px] overflow-hidden"
       >
         <canvas
           ref={canvasRef}
