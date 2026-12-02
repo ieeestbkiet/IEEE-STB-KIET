@@ -69,6 +69,26 @@ export const Footer: React.FC = () => {
   const footerRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const [isPoppedUp, setIsPoppedUp] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
+
+  useEffect(() => {
+    const footerEl = footerRef.current;
+    if (!footerEl || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          setNearViewport(entry.isIntersecting);
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+    observer.observe(footerEl);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -76,7 +96,10 @@ export const Footer: React.FC = () => {
       return;
     }
 
+    let rafId = 0;
+
     const checkBottomReached = () => {
+      rafId = 0;
       const footerEl = footerRef.current;
       if (!footerEl) return;
 
@@ -93,19 +116,26 @@ export const Footer: React.FC = () => {
       });
     };
 
+    const scheduleCheck = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(checkBottomReached);
+      }
+    };
+
     checkBottomReached();
-    window.addEventListener('scroll', checkBottomReached, { passive: true });
-    window.addEventListener('resize', checkBottomReached, { passive: true });
+    window.addEventListener('scroll', scheduleCheck, { passive: true });
+    window.addEventListener('resize', scheduleCheck, { passive: true });
 
     const observer =
       typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(checkBottomReached)
+        ? new ResizeObserver(scheduleCheck)
         : null;
     observer?.observe(document.body);
 
     return () => {
-      window.removeEventListener('scroll', checkBottomReached);
-      window.removeEventListener('resize', checkBottomReached);
+      window.removeEventListener('scroll', scheduleCheck);
+      window.removeEventListener('resize', scheduleCheck);
+      if (rafId) cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
   }, [prefersReducedMotion]);
@@ -136,21 +166,23 @@ export const Footer: React.FC = () => {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
         />
-        {/* Interactive Isometric Cubes Background with Soft Side & Vertical Edge Fades */}
+        {/* Interactive Isometric Cubes Background: only runs WebGL while near viewport */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_16%,black_84%,transparent)]"
         >
-          <BackgroundCubesGrid
-            cellSize={100}
-            gap={0.03}
-            topColor="#e8edf5"
-            leftColor="#d3deec"
-            rightColor="#c1cee0"
-            glowColor="#0088cc"
-            glow={0.45}
-            amplitude={0.55}
-          />
+          {(nearViewport || visible) && (
+            <BackgroundCubesGrid
+              cellSize={100}
+              gap={0.03}
+              topColor="#e8edf5"
+              leftColor="#d3deec"
+              rightColor="#c1cee0"
+              glowColor="#0088cc"
+              glow={0.45}
+              amplitude={0.55}
+            />
+          )}
           <div className="absolute inset-y-0 left-0 w-24 sm:w-52 bg-gradient-to-r from-[#e8edf5] via-[#e8edf5]/60 to-transparent" />
           <div className="absolute inset-y-0 right-0 w-24 sm:w-52 bg-gradient-to-l from-[#e8edf5] via-[#e8edf5]/60 to-transparent" />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#e8edf5] via-[#e8edf5]/70 to-transparent" />

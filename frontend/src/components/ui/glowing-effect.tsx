@@ -1,8 +1,146 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { animate, useReducedMotion } from "motion/react";
+
+type SubscriberEntry = {
+  element: HTMLDivElement;
+  inactiveZone: number;
+  proximity: number;
+  movementDuration: number;
+  prefersReducedMotion: boolean;
+  wasActive: boolean;
+  playback: ReturnType<typeof animate> | null;
+  rect: DOMRect | null;
+};
+
+const subscribers = new Set<SubscriberEntry>();
+let sharedPointer = { x: -9999, y: -9999, hasMoved: false };
+let sharedRafId = 0;
+let listenersAttached = false;
+
+const flushFrame = () => {
+  sharedRafId = 0;
+  if (!sharedPointer.hasMoved || subscribers.size === 0) return;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const mouseX = sharedPointer.x;
+  const mouseY = sharedPointer.y;
+
+  // Phase 1: Batch all layout reads before any style writes (prevents forced reflow thrashing)
+  subscribers.forEach((entry) => {
+    entry.rect = entry.element.getBoundingClientRect();
+  });
+
+  // Phase 2: Compute state & write styles only where active state changes or is active
+  subscribers.forEach((entry) => {
+    const rect = entry.rect;
+    entry.rect = null;
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+
+    const { left, top, right, bottom, width, height } = rect;
+    const prox = entry.proximity;
+
+    // Fast viewport & bounding culling for offscreen cards
+    const inViewportBand = bottom >= -prox && top <= vh + prox && right >= -prox && left <= vw + prox;
+    if (!inViewportBand) {
+      if (entry.wasActive) {
+        entry.wasActive = false;
+        entry.element.style.setProperty("--active", "0");
+      }
+      return;
+    }
+
+    const centerX = left + width * 0.5;
+    const centerY = top + height * 0.5;
+    const distanceFromCenter = Math.hypot(mouseX - centerX, mouseY - centerY);
+    const inactiveRadius = 0.5 * Math.min(width, height) * entry.inactiveZone;
+
+    if (distanceFromCenter < inactiveRadius) {
+      if (entry.wasActive) {
+        entry.wasActive = false;
+        entry.element.style.setProperty("--active", "0");
+      }
+      return;
+    }
+
+    const isActive =
+      mouseX > left - prox &&
+      mouseX < right + prox &&
+      mouseY > top - prox &&
+      mouseY < bottom + prox;
+
+    if (!isActive) {
+      if (entry.wasActive) {
+        entry.wasActive = false;
+        entry.element.style.setProperty("--active", "0");
+      }
+      return;
+    }
+
+    if (!entry.wasActive) {
+      entry.wasActive = true;
+      entry.element.style.setProperty("--active", "1");
+    }
+
+    const currentAngle = parseFloat(entry.element.style.getPropertyValue("--start")) || 0;
+    const targetAngle = (180 * Math.atan2(mouseY - centerY, mouseX - centerX)) / Math.PI + 90;
+    const angleDiff = ((targetAngle - currentAngle + 180) % 360) - 180;
+    const newAngle = currentAngle + angleDiff;
+
+    entry.playback?.stop();
+    if (entry.prefersReducedMotion) {
+      entry.element.style.setProperty("--start", String(newAngle));
+      entry.playback = null;
+      return;
+    }
+
+    entry.playback = animate(currentAngle, newAngle, {
+      duration: entry.movementDuration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (value) => {
+        entry.element.style.setProperty("--start", String(value));
+      },
+    });
+  });
+};
+
+const scheduleFlush = () => {
+  if (!sharedRafId) {
+    sharedRafId = requestAnimationFrame(flushFrame);
+  }
+};
+
+const onSharedPointerMove = (e: PointerEvent) => {
+  sharedPointer = { x: e.clientX, y: e.clientY, hasMoved: true };
+  scheduleFlush();
+};
+
+const onSharedScroll = () => {
+  if (sharedPointer.hasMoved) {
+    scheduleFlush();
+  }
+};
+
+const attachSharedListeners = () => {
+  if (listenersAttached) return;
+  listenersAttached = true;
+  window.addEventListener("scroll", onSharedScroll, { passive: true });
+  document.body.addEventListener("pointermove", onSharedPointerMove, { passive: true });
+};
+
+const detachSharedListenersIfEmpty = () => {
+  if (!listenersAttached || subscribers.size > 0) return;
+  listenersAttached = false;
+  window.removeEventListener("scroll", onSharedScroll);
+  document.body.removeEventListener("pointermove", onSharedPointerMove);
+  if (sharedRafId) {
+    cancelAnimationFrame(sharedRafId);
+    sharedRafId = 0;
+  }
+};
 
 interface GlowingEffectProps {
   blur?: number;
@@ -30,98 +168,34 @@ const GlowingEffect = memo(
     disabled = true,
   }: GlowingEffectProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const lastPosition = useRef({ x: 0, y: 0 });
-    const animationFrameRef = useRef<number>(0);
     const prefersReducedMotion = useReducedMotion();
-
-    const handleMove = useCallback(
-      (e?: MouseEvent | { x: number; y: number }) => {
-        if (!containerRef.current) return;
-
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-
-        animationFrameRef.current = requestAnimationFrame(() => {
-          const element = containerRef.current;
-          if (!element) return;
-
-          const { left, top, width, height } = element.getBoundingClientRect();
-          const mouseX = e?.x ?? lastPosition.current.x;
-          const mouseY = e?.y ?? lastPosition.current.y;
-
-          if (e) {
-            lastPosition.current = { x: mouseX, y: mouseY };
-          }
-
-          const center = [left + width * 0.5, top + height * 0.5];
-          const distanceFromCenter = Math.hypot(
-            mouseX - center[0],
-            mouseY - center[1]
-          );
-          const inactiveRadius = 0.5 * Math.min(width, height) * inactiveZone;
-
-          if (distanceFromCenter < inactiveRadius) {
-            element.style.setProperty("--active", "0");
-            return;
-          }
-
-          const isActive =
-            mouseX > left - proximity &&
-            mouseX < left + width + proximity &&
-            mouseY > top - proximity &&
-            mouseY < top + height + proximity;
-
-          element.style.setProperty("--active", isActive ? "1" : "0");
-
-          if (!isActive) return;
-
-          const currentAngle =
-            parseFloat(element.style.getPropertyValue("--start")) || 0;
-          const targetAngle =
-            (180 * Math.atan2(mouseY - center[1], mouseX - center[0])) /
-              Math.PI +
-            90;
-
-          const angleDiff = ((targetAngle - currentAngle + 180) % 360) - 180;
-          const newAngle = currentAngle + angleDiff;
-
-          if (prefersReducedMotion) {
-            element.style.setProperty("--start", String(newAngle));
-            return;
-          }
-
-          animate(currentAngle, newAngle, {
-            duration: movementDuration,
-            ease: [0.16, 1, 0.3, 1],
-            onUpdate: (value) => {
-              element.style.setProperty("--start", String(value));
-            },
-          });
-        });
-      },
-      [inactiveZone, proximity, movementDuration, prefersReducedMotion]
-    );
+    const entryRef = useRef<SubscriberEntry | null>(null);
 
     useEffect(() => {
-      if (disabled) return;
+      const element = containerRef.current;
+      if (disabled || !element) return;
 
-      const handleScroll = () => handleMove();
-      const handlePointerMove = (e: PointerEvent) => handleMove(e);
-
-      window.addEventListener("scroll", handleScroll, { passive: true });
-      document.body.addEventListener("pointermove", handlePointerMove, {
-        passive: true,
-      });
+      const entry: SubscriberEntry = {
+        element,
+        inactiveZone,
+        proximity,
+        movementDuration,
+        prefersReducedMotion: Boolean(prefersReducedMotion),
+        wasActive: false,
+        playback: null,
+        rect: null,
+      };
+      entryRef.current = entry;
+      subscribers.add(entry);
+      attachSharedListeners();
 
       return () => {
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-        window.removeEventListener("scroll", handleScroll);
-        document.body.removeEventListener("pointermove", handlePointerMove);
+        entry.playback?.stop();
+        subscribers.delete(entry);
+        entryRef.current = null;
+        detachSharedListenersIfEmpty();
       };
-    }, [handleMove, disabled]);
+    }, [inactiveZone, proximity, movementDuration, prefersReducedMotion, disabled]);
 
     return (
       <>

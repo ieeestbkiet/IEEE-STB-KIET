@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, ChevronDown, Sparkles } from 'lucide-react';
 
 interface HeroScrollShowcaseProps {
@@ -55,52 +55,72 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
   onJoinClick,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const [morphProgress, setMorphProgress] = useState(0);
-  const [heroHeight, setHeroHeight] = useState(760);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const bottomFadeRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let heroHeight = sectionRef.current?.offsetHeight || Math.max(560, window.innerHeight);
     let rafId: number | null = null;
 
-    const measureAndUpdate = () => {
-      const vh = window.innerHeight;
-      const measuredH = sectionRef.current?.offsetHeight || Math.max(560, vh);
-      setHeroHeight(measuredH);
+    const measureDimensions = () => {
+      heroHeight = sectionRef.current?.offsetHeight || Math.max(560, window.innerHeight);
+    };
 
-      const targetH = Math.max(300, Math.round(measuredH * 0.56));
-      const morphDistance = Math.max(160, measuredH - targetH - 80);
-      const p = Math.min(1, Math.max(0, window.scrollY / morphDistance));
-      setMorphProgress(p);
+    const applyVisuals = () => {
       rafId = null;
+      const targetHeight = Math.max(300, Math.round(heroHeight * 0.56));
+      const morphDistance = Math.max(160, heroHeight - targetHeight - 80);
+      const p = reducedMotion ? 0 : Math.min(1, Math.max(0, window.scrollY / morphDistance));
+
+      if (frameRef.current) {
+        const topClip = (heroHeight - targetHeight) * p;
+        frameRef.current.style.clipPath = topClip <= 0.5 ? 'none' : `inset(${topClip.toFixed(1)}px 0 0 0)`;
+      }
+
+      if (imgRef.current) {
+        // Subtle GPU downward pan keeps group faces framed below navbar without relayouting image
+        const shiftY = (targetHeight * 0.14 * p).toFixed(1);
+        imgRef.current.style.transform = `translate3d(0, ${shiftY}px, 0) scale(1.015)`;
+      }
+
+      const fullScreenOpacity = Math.max(0, 1 - p * 2.1);
+      if (scrimRef.current) {
+        scrimRef.current.style.opacity = String(Math.max(0, 1 - p * 1.5));
+      }
+      if (bottomFadeRef.current) {
+        bottomFadeRef.current.style.opacity = String(p);
+      }
+      if (overlayRef.current) {
+        overlayRef.current.style.opacity = String(fullScreenOpacity);
+        overlayRef.current.style.transform = `translate3d(0, ${(p * 24).toFixed(1)}px, 0)`;
+        overlayRef.current.style.pointerEvents = fullScreenOpacity > 0.15 ? 'auto' : 'none';
+      }
     };
 
     const scheduleUpdate = () => {
       if (rafId === null) {
-        rafId = requestAnimationFrame(measureAndUpdate);
+        rafId = requestAnimationFrame(applyVisuals);
       }
     };
 
-    measureAndUpdate();
+    const handleResize = () => {
+      measureDimensions();
+      scheduleUpdate();
+    };
+
+    applyVisuals();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => {
       window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('resize', handleResize);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, []);
-
-  const p = reducedMotion ? 0 : morphProgress;
-
-  // Fits full width corner-to-corner on both sides while holding crisp 56% height right below the 80px navbar
-  const targetHeight = Math.max(300, Math.round(heroHeight * 0.56));
-  const frameHeight = heroHeight - (heroHeight - targetHeight) * p;
-
-  const fullScreenOpacity = Math.max(0, 1 - p * 2.1);
-  const darkScrimOpacity = Math.max(0, 1 - p * 1.5);
-  const bottomFadeOpacity = p;
-  const imgObjectY = Math.max(0, 6 - 6 * p);
 
   return (
     <section
@@ -108,44 +128,41 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
       ref={sectionRef}
       className="relative w-full h-screen min-h-[560px] bg-[#e8edf5] overflow-hidden"
     >
-      {/* Full-Width Photo Container: Fits both left & right sides cleanly on scroll */}
+      {/* Full-Width Photo Container: GPU clip-path avoids CSS height layout reflow on scroll */}
       <div
-        style={{
-          height: p === 0 ? '100%' : `${frameHeight}px`,
-        }}
-        className="absolute inset-x-0 bottom-0 w-full overflow-hidden bg-[#e8edf5] will-change-transform"
+        ref={frameRef}
+        className="absolute inset-0 w-full h-full overflow-hidden bg-[#e8edf5]"
+        style={{ willChange: 'clip-path' }}
       >
         {/* Crisp Full-Bleed Branch Photo */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           {...getHeroImageAttrs(photoUrl)}
           alt="IEEE Student Branch KIET Group Photo"
           decoding="sync"
           fetchPriority="high"
-          style={{ objectPosition: `center ${imgObjectY}%` }}
-          className="w-full h-full object-cover scale-[1.015] select-none"
+          style={{ objectPosition: 'center 6%', transform: 'translate3d(0, 0, 0) scale(1.015)' }}
+          className="w-full h-full object-cover select-none will-change-transform"
         />
 
         {/* Initial Dark Readability Scrim (fades away smoothly as user scrolls) */}
         <div
-          style={{ opacity: darkScrimOpacity }}
+          ref={scrimRef}
           className="absolute inset-0 bg-gradient-to-b from-[#001a38]/25 via-transparent to-[#001228]/90 pointer-events-none"
         />
 
         {/* Seamless Bottom Fade into Page Background (#e8edf5) on Scroll */}
         <div
-          style={{ opacity: bottomFadeOpacity }}
+          ref={bottomFadeRef}
+          style={{ opacity: 0 }}
           className="absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-[#e8edf5] via-[#e8edf5]/60 to-transparent pointer-events-none"
         />
 
         {/* Expanded Full-Screen Hero Overlay (visible at load, fades cleanly as you scroll) */}
         <div
-          style={{
-            opacity: fullScreenOpacity,
-            transform: `translateY(${p * 24}px)`,
-            pointerEvents: fullScreenOpacity > 0.15 ? 'auto' : 'none',
-          }}
-          className="absolute inset-x-0 bottom-0 z-10 px-4 sm:px-8 lg:px-12 pb-8 sm:pb-10 pt-24 flex flex-col items-center text-center"
+          ref={overlayRef}
+          className="absolute inset-x-0 bottom-0 z-10 px-4 sm:px-8 lg:px-12 pb-8 sm:pb-10 pt-24 flex flex-col items-center text-center will-change-transform"
         >
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-white/15 backdrop-blur-md text-cyan-100 border border-white/30 mb-3 shadow-lg">
             <Sparkles className="w-3.5 h-3.5 text-cyan-300" />

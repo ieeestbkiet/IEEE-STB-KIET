@@ -493,7 +493,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       const width = container.clientWidth;
       const height = container.clientHeight;
       if (!width || !height) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(width, height, false);
 
       camera.left = -width / 2;
@@ -600,24 +600,9 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
 
     let rafId = 0;
     let prevTime = performance.now();
+    let inViewport = true;
 
-    const animate = (now: number) => {
-      const dt = Math.min((now - prevTime) / 1000, 0.05);
-      prevTime = now;
-
-      if (!isDragging) {
-        const autoSpeed = prefersReducedMotion ? 0 : speed;
-        scrollOffset += autoSpeed * dt + inertiaVelocity * dt;
-        inertiaVelocity *= Math.exp(-4.5 * dt);
-        if (Math.abs(inertiaVelocity) < 0.5) inertiaVelocity = 0;
-
-        if (Math.abs(targetNudge) > 0.25) {
-          const stepNudge = targetNudge * (1 - Math.exp(-10 * dt));
-          scrollOffset += stepNudge;
-          targetNudge -= stepNudge;
-        }
-      }
-
+    const updateSlotUniforms = () => {
       const halfW = viewW / 2;
       const cullLimit = halfW + activeCardW + scatter + 60;
       const edgeStart = halfW * Math.max(0.05, 1 - edge);
@@ -641,16 +626,75 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
         u.uEdgeWidth.value = edgeWidth;
         u.uReduceMotion.value = prefersReducedMotion ? 1 : 0;
       }
+    };
 
+    const animate = (now: number) => {
+      if (disposed || !inViewport || document.hidden) {
+        rafId = 0;
+        return;
+      }
+
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      if (!isDragging) {
+        const autoSpeed = prefersReducedMotion ? 0 : speed;
+        scrollOffset += autoSpeed * dt + inertiaVelocity * dt;
+        inertiaVelocity *= Math.exp(-4.5 * dt);
+        if (Math.abs(inertiaVelocity) < 0.5) inertiaVelocity = 0;
+
+        if (Math.abs(targetNudge) > 0.25) {
+          const stepNudge = targetNudge * (1 - Math.exp(-10 * dt));
+          scrollOffset += stepNudge;
+          targetNudge -= stepNudge;
+        }
+      }
+
+      updateSlotUniforms();
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const syncAnimationLoop = () => {
+      const shouldRun = !disposed && inViewport && !document.hidden;
+      if (shouldRun && !rafId) {
+        prevTime = performance.now();
+        updateSlotUniforms();
+        renderer.render(scene, camera);
+        rafId = requestAnimationFrame(animate);
+      } else if (!shouldRun && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const viewportObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                inViewport = entry.isIntersecting;
+              }
+              syncAnimationLoop();
+            },
+            { rootMargin: "240px 0px" },
+          )
+        : null;
+    viewportObserver?.observe(container);
+
+    const onVisibilityChange = () => syncAnimationLoop();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Render initial frame cleanly even before first tick
+    updateSlotUniforms();
+    renderer.render(scene, camera);
+    syncAnimationLoop();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      viewportObserver?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       resizeObserver.disconnect();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);

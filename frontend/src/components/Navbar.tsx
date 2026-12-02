@@ -23,8 +23,8 @@ export const Navbar: React.FC = () => {
 
     const onScroll = () => {
       const passed = window.scrollY > 40;
-      setScrolledDown(passed);
-      if (!passed) setMobileMenuOpen(false);
+      setScrolledDown((prev) => (prev === passed ? prev : passed));
+      if (!passed) setMobileMenuOpen((prev) => (prev ? false : prev));
     };
 
     onScroll();
