@@ -85,12 +85,12 @@ export default function RegisterPage() {
               className="h-12 w-auto object-contain mx-auto rounded-xl"
             />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Create Member Account</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Activate Member Access</h1>
           <p className="text-xs text-slate-500 mt-1.5 font-medium">
-            Access your verified membership status, event certificates, and participation records
+            Set a portal password using the email registered in your official IEEE STB KIET member profile
           </p>
           <div className="mt-3.5 inline-block px-3.5 py-1 rounded-full bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60 text-[11px] text-ieee-blue font-bold">
-            Restricted to verified IEEE STB Members
+            Restricted to Verified IEEE STB Members
           </div>
         </div>
 
@@ -101,14 +101,10 @@ export default function RegisterPage() {
               <p className="text-xs font-semibold text-red-800 leading-relaxed">{error}</p>
             </div>
             {error.includes('not a registered member') && (
-              <div className="pt-2 border-t border-red-200 flex items-center justify-between">
-                <span className="text-[11px] text-red-700">Want to join IEEE STB?</span>
-                <Link
-                  href="/recruitment"
-                  className="text-xs font-bold text-ieee-blue hover:underline inline-flex items-center gap-1"
-                >
-                  Join Branch ↗
-                </Link>
+              <div className="pt-2 border-t border-red-200">
+                <span className="text-[11px] text-red-700 font-medium">
+                  Only existing IEEE STB KIET members whose email matches our branch records can activate portal login.
+                </span>
               </div>
             )}
           </div>
@@ -174,10 +170,10 @@ export default function RegisterPage() {
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Creating Account...</span>
+                <span>Activating Access...</span>
               </>
             ) : (
-              <span>Create Account</span>
+              <span>Activate Member Login</span>
             )}
           </button>
         </form>
@@ -215,14 +211,14 @@ export default function RegisterPage() {
               />
             </svg>
           )}
-          <span>Sign up with Google</span>
+          <span>Sign in with Google</span>
         </button>
 
         <div className="mt-8 text-center">
           <p className="text-xs text-slate-500 font-medium">
-            Already have an account?{' '}
+            Already activated your login?{' '}
             <Link href="/login" className="font-bold text-ieee-blue hover:underline">
-              Sign In
+              Member Sign In
             </Link>
           </p>
         </div>

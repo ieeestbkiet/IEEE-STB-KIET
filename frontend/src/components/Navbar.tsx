@@ -49,7 +49,6 @@ export const Navbar: React.FC = () => {
     { label: navbarContent.nav_team || 'Our Team', href: '/team' },
     { label: navbarContent.nav_research || 'Research', href: '/research' },
     { label: navbarContent.nav_sponsors || 'Sponsors', href: '/sponsors' },
-    { label: navbarContent.nav_recruitment || 'Join IEEE', href: '/recruitment' },
   ];
 
   const headerPositionClass = isHome
@@ -120,18 +119,12 @@ export const Navbar: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center">
                 <Link
                   href="/login"
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 hover:text-ieee-blue rounded-xl bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] hover:shadow-[2px_2px_5px_#c5d0e0,-2px_-2px_5px_#ffffff] border border-white/80 transition"
+                  className="px-5 py-2 text-xs font-bold text-white rounded-xl neu-btn-primary transition shadow-md"
                 >
                   {navbarContent.login_button_text || 'Log In'}
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 text-xs font-bold text-white rounded-xl neu-btn-primary transition shadow-md"
-                >
-                  {navbarContent.register_button_text || 'Join Branch'}
                 </Link>
               </div>
             )}
@@ -183,20 +176,13 @@ export const Navbar: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="pt-2">
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 text-center text-xs font-semibold text-slate-700 bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] rounded-xl border border-white/80"
+                  className="block w-full py-2.5 text-center text-xs font-bold text-white neu-btn-primary rounded-xl"
                 >
-                  Log In
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 text-center text-xs font-bold text-white neu-btn-primary rounded-xl"
-                >
-                  Join Branch
+                  {navbarContent.login_button_text || 'Log In'}
                 </Link>
               </div>
             )}

@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import {
-  ArrowRight,
   Calendar,
   Quote,
   ChevronRight,
@@ -13,9 +12,6 @@ import {
   Users,
   BookOpen,
   DollarSign,
-  UserPlus,
-  Bell,
-  Instagram,
   Mail,
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
@@ -48,14 +44,13 @@ export default function HomePage() {
   const { data: contentData } = useSWR('/content', fetcher, { revalidateOnFocus: true });
   const { data: sectionsData } = useSWR('/sections', fetcher, { revalidateOnFocus: true });
 
-  // Priority Sections Data: Events -> Social -> Team -> Research -> Sponsors -> Join -> Dignitaries
+  // Priority Sections Data: Events -> Social -> Team -> Research -> Sponsors -> Dignitaries
   const { data: upcomingEventsRes } = useSWR('/events?status=upcoming&limit=3', fetcher, { revalidateOnFocus: true });
   const { data: pastEventsRes } = useSWR('/events?status=past&limit=3', fetcher, { revalidateOnFocus: true });
   const { data: socialRes } = useSWR('/social?limit=4', fetcher, { revalidateOnFocus: true });
   const { data: membersRes } = useSWR('/members', fetcher, { revalidateOnFocus: true });
   const { data: researchRes } = useSWR('/research', fetcher, { revalidateOnFocus: true });
   const { data: sponsorsRes } = useSWR('/sponsors', fetcher, { revalidateOnFocus: true });
-  const { data: driveRes } = useSWR('/recruitment/drive', fetcher, { revalidateOnFocus: true });
   const { data: dignitariesRes } = useSWR('/dignitaries', fetcher, { revalidateOnFocus: true });
 
   const dict = contentData?.dictionary || {};
@@ -94,8 +89,6 @@ export default function HomePage() {
 
   const papers = (researchRes?.data || []).slice(0, 3);
   const sponsors = sponsorsRes?.data || [];
-  const isRecruitmentOpen = Boolean(driveRes?.isOpen);
-  const activeDrive = driveRes?.data;
   const dignitaries = dignitariesRes?.data || [];
 
   const scrollToId = (id: string) => {
@@ -121,9 +114,7 @@ export default function HomePage() {
             'KIET Group of Institutions Student Branch. Driving excellence across research, engineering, and student development.'
           }
           primaryCta={heroContent.primary_cta || 'Explore Events'}
-          secondaryCta={heroContent.secondary_cta || 'Join Branch'}
           onExploreClick={() => scrollToId('events')}
-          onJoinClick={() => scrollToId('join')}
         />
       )}
 
@@ -473,78 +464,7 @@ export default function HomePage() {
       )}
 
       {/* ===================================================================== */}
-      {/* 7. JOIN TEAM / RECRUITMENT SECTION                                    */}
-      {/* ===================================================================== */}
-      {isSectionVisible('recruitment') && (
-        <section id="join" className="scroll-mt-20 py-20 border-b border-white/80 last-of-type:border-b-0">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollReveal variant="fade-up">
-              <SectionHeader
-                badge="Be Part of IEEE"
-                title={getSectionTitle('recruitment', 'Join Our Branch & Team')}
-                subtitle={getSectionSubtitle(
-                  'recruitment',
-                  'Grow with the global engineering community through leadership, research, and hands-on projects.'
-                )}
-              />
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-scale" delay={120}>
-              <div className="relative neu-card rounded-3xl p-8 sm:p-12 border border-white/70 text-center space-y-6">
-                <CardGlow />
-                <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-ieee-blue flex items-center justify-center mx-auto">
-                  {isRecruitmentOpen ? (
-                    <UserPlus className="w-8 h-8 text-ieee-blue" />
-                  ) : (
-                    <Bell className="w-8 h-8 text-ieee-blue" />
-                  )}
-                </div>
-
-                <div>
-                  <span
-                    className={`text-[10px] font-extrabold uppercase tracking-widest neu-pill px-3.5 py-1 inline-block mb-3 ${
-                      isRecruitmentOpen ? 'text-emerald-700' : 'text-amber-800'
-                    }`}
-                  >
-                    {isRecruitmentOpen ? 'Induction Drive Open' : 'Membership Drive Status'}
-                  </span>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    {isRecruitmentOpen
-                      ? activeDrive?.title || 'Recruitment Applications Are Open!'
-                      : 'Ready to Shape Technology with IEEE-STB KIET?'}
-                  </h3>
-                  <p className="mt-3 text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-                    {isRecruitmentOpen
-                      ? activeDrive?.description ||
-                        'Apply now to join our technical, management, research, design, or PR teams.'
-                      : 'Explore open domains, stay connected for the next induction drive, or join the IEEE global network today.'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                  <Link
-                    href="/recruitment"
-                    className="neu-btn-primary px-7 py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-white inline-flex items-center gap-2 shadow-md transition"
-                  >
-                    <span>{isRecruitmentOpen ? 'Apply to Join Team' : 'Check Recruitment Portal'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    href="/social"
-                    className="neu-btn px-7 py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-slate-700 hover:text-ieee-blue inline-flex items-center gap-2 transition"
-                  >
-                    <Instagram className="w-4 h-4" />
-                    <span>Follow Updates</span>
-                  </Link>
-                </div>
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
-      )}
-
-      {/* ===================================================================== */}
-      {/* 8. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
+      {/* 7. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
       {/* ===================================================================== */}
       {isSectionVisible('dignitaries') && dignitaries.length > 0 && (
         <section id="dignitaries" className="scroll-mt-20 py-20">

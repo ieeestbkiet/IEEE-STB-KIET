@@ -81,8 +81,11 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Member Portal Login</h1>
           <p className="text-xs text-slate-500 mt-1.5 font-medium">
-            Access your membership status, event certificates, and participation records
+            Sign in using the email registered in your IEEE STB KIET member profile to access certificates and records
           </p>
+          <div className="mt-3.5 inline-block px-3.5 py-1 rounded-full bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60 text-[11px] text-ieee-blue font-bold">
+            Restricted to Verified IEEE STB Members
+          </div>
         </div>
 
         {error && (
@@ -92,14 +95,10 @@ export default function LoginPage() {
               <p className="text-xs font-semibold text-red-800 leading-relaxed">{error}</p>
             </div>
             {error.includes('not a registered member') && (
-              <div className="pt-2 border-t border-red-200 flex items-center justify-between">
-                <span className="text-[11px] text-red-700">Want to join IEEE STB?</span>
-                <Link
-                  href="/recruitment"
-                  className="text-xs font-bold text-ieee-blue hover:underline inline-flex items-center gap-1"
-                >
-                  Join Branch ↗
-                </Link>
+              <div className="pt-2 border-t border-red-200">
+                <span className="text-[11px] text-red-700 font-medium">
+                  Only existing IEEE STB KIET members whose email matches our branch records can log in.
+                </span>
               </div>
             )}
           </div>
@@ -194,9 +193,9 @@ export default function LoginPage() {
 
         <div className="mt-8 text-center">
           <p className="text-xs text-slate-500 font-medium">
-            Don&apos;t have an account?{' '}
+            Existing member logging in with email for the first time?{' '}
             <Link href="/register" className="font-bold text-ieee-blue hover:underline">
-              Register Here
+              Activate Portal Password
             </Link>
           </p>
         </div>

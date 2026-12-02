@@ -9,9 +9,9 @@ interface HeroScrollShowcaseProps {
   headline: string;
   subtitle: string;
   primaryCta: string;
-  secondaryCta: string;
+  secondaryCta?: string;
   onExploreClick: () => void;
-  onJoinClick: () => void;
+  onJoinClick?: () => void;
 }
 
 const buildCloudinaryUrl = (url: string, transform: string) => {
@@ -186,13 +186,15 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
               <span>{primaryCta}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={onJoinClick}
-              className="px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/35 transition-all shadow-lg"
-            >
-              {secondaryCta}
-            </button>
+            {secondaryCta && onJoinClick && (
+              <button
+                type="button"
+                onClick={onJoinClick}
+                className="px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/35 transition-all shadow-lg"
+              >
+                {secondaryCta}
+              </button>
+            )}
           </div>
 
           <button
