@@ -80,9 +80,6 @@ export default function EventsPage() {
                     <div className="h-52 w-full rounded-t-3xl bg-[#e8edf5] overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={evt.coverImage} alt={evt.title} className="w-full h-full object-cover object-top" />
-                      <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full neu-card-sm text-slate-800 bg-[#e8edf5]/90 backdrop-blur-sm border border-white/80">
-                        {evt.status === 'past' ? 'Conducted' : evt.status}
-                      </span>
                     </div>
                   ) : (
                     <div className="h-32 w-full rounded-t-3xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] flex items-center justify-center text-slate-400">

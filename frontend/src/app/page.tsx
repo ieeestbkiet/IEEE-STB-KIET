@@ -177,9 +177,6 @@ export default function HomePage() {
                                 alt={evt.title}
                                 className="w-full h-full object-cover object-top"
                               />
-                              <span className="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#e8edf5]/90 text-slate-800 backdrop-blur-sm border border-white/80 shadow-sm">
-                                {evt.status === 'past' ? 'Conducted' : evt.status}
-                              </span>
                             </div>
                           </div>
                         ) : (
