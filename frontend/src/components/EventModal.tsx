@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Calendar, MapPin, Tag, X } from 'lucide-react';
+import { Calendar, ExternalLink, MapPin, Tag, X } from 'lucide-react';
 
 interface EventModalProps {
   event: any | null;
@@ -80,6 +80,18 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
               <span className="capitalize font-semibold">Mode: {event.mode}</span>
             </div>
           </div>
+
+          {event.registrationLink && event.status !== 'past' && (
+            <a
+              href={event.registrationLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 rounded-xl text-xs font-bold text-white neu-btn-primary text-center flex items-center justify-center gap-2 transition shadow-md"
+            >
+              <span>Register Now</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
         </div>
       </div>
     </div>

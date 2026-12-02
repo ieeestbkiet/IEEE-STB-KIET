@@ -16,7 +16,6 @@ import {
   UserPlus,
   Bell,
   Instagram,
-  MapPin,
   Mail,
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
@@ -27,6 +26,7 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
 import { CardGlow } from '../components/CardGlow';
+import { DisintegratingEventsGallery } from '../components/DisintegratingEventsGallery';
 
 const DEFAULT_HERO_PHOTO =
   'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
@@ -132,13 +132,13 @@ export default function HomePage() {
       )}
 
       {/* ===================================================================== */}
-      {/* 2. EVENTS SECTION                                                     */}
+      {/* 2. EVENTS SECTION (Disintegrating WebGL Gallery)                      */}
       {/* ===================================================================== */}
       {isSectionVisible('events') && (
-        <section id="events" className="scroll-mt-20 pt-10 pb-20 border-b border-white/80">
+        <section id="events" className="scroll-mt-20 pt-10 pb-20 border-b border-white/80 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <SectionHeader
                   badge={showingUpcoming ? "What's Next" : 'Branch Highlights'}
                   title={getSectionTitle('events', 'Events & Hackathons')}
@@ -151,7 +151,7 @@ export default function HomePage() {
               </div>
             </ScrollReveal>
 
-            {events.length === 0 ? (
+            {events.length === 0 && (
               <ScrollReveal variant="fade-scale">
                 <EmptyState
                   icon={Calendar}
@@ -161,78 +161,17 @@ export default function HomePage() {
                   actionLabel="Visit Events Page"
                 />
               </ScrollReveal>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {events.map((evt: any, idx: number) => (
-                  <ScrollReveal key={evt._id} variant="fade-scale" delay={idx * 100}>
-                    <div className="relative h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
-                      <CardGlow />
-                      <div>
-                        {evt.coverImage ? (
-                          <div className="h-52 w-full p-3 pb-0">
-                            <div className="w-full h-full rounded-2xl overflow-hidden relative shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={evt.coverImage}
-                                alt={evt.title}
-                                className="w-full h-full object-cover object-top"
-                              />
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="h-32 w-full flex items-center justify-center text-slate-400">
-                            <Calendar className="w-8 h-8" />
-                          </div>
-                        )}
-
-                        <div className="p-6 space-y-2.5">
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ieee-blue">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff]">
-                              <Calendar className="w-3.5 h-3.5" />
-                              <span>{new Date(evt.eventDate).toLocaleDateString()}</span>
-                            </span>
-                            {evt.venue && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 truncate max-w-[180px]">
-                                <MapPin className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{evt.venue}</span>
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug">
-                            {evt.title}
-                          </h3>
-                          <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                            {evt.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-6 pt-0">
-                        {evt.registrationLink && evt.status !== 'past' ? (
-                          <a
-                            href={evt.registrationLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="w-full py-3 rounded-xl text-xs font-bold text-white neu-btn-primary text-center block transition shadow-md"
-                          >
-                            Register Now ↗
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedEvent(evt)}
-                            className="w-full py-3 rounded-xl text-xs font-bold text-ieee-blue bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] text-center block hover:text-ieee-dark border border-white/80 transition"
-                          >
-                            View Event Summary
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
             )}
           </div>
+
+          {events.length > 0 && (
+            <ScrollReveal variant="fade-scale" delay={80}>
+              <DisintegratingEventsGallery
+                events={events}
+                onSelectEvent={(evt) => setSelectedEvent(evt)}
+              />
+            </ScrollReveal>
+          )}
         </section>
       )}
 
