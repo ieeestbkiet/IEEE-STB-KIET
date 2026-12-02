@@ -68,7 +68,8 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
       const measuredH = sectionRef.current?.offsetHeight || Math.max(560, vh);
       setHeroHeight(measuredH);
 
-      const morphDistance = Math.max(220, Math.round(measuredH * 0.42));
+      const targetH = Math.max(300, Math.round(measuredH * 0.56));
+      const morphDistance = Math.max(160, measuredH - targetH - 80);
       const p = Math.min(1, Math.max(0, window.scrollY / morphDistance));
       setMorphProgress(p);
       rafId = null;
@@ -92,15 +93,14 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
 
   const p = reducedMotion ? 0 : morphProgress;
 
-  // Fits full width edge-to-edge on both sides while height settles cleanly below the 80px navbar
-  const morphDistance = Math.max(220, Math.round(heroHeight * 0.42));
-  const targetHeight = Math.max(240, heroHeight - morphDistance - 80);
+  // Fits full width corner-to-corner on both sides while holding crisp 56% height right below the 80px navbar
+  const targetHeight = Math.max(300, Math.round(heroHeight * 0.56));
   const frameHeight = heroHeight - (heroHeight - targetHeight) * p;
 
   const fullScreenOpacity = Math.max(0, 1 - p * 2.1);
   const darkScrimOpacity = Math.max(0, 1 - p * 1.5);
   const bottomFadeOpacity = p;
-  const imgObjectY = 12 + 10 * p;
+  const imgObjectY = Math.max(0, 6 - 6 * p);
 
   return (
     <section
@@ -123,7 +123,7 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
           decoding="sync"
           fetchPriority="high"
           style={{ objectPosition: `center ${imgObjectY}%` }}
-          className="w-full h-full object-cover select-none"
+          className="w-full h-full object-cover scale-[1.015] select-none"
         />
 
         {/* Initial Dark Readability Scrim (fades away smoothly as user scrolls) */}
@@ -135,7 +135,7 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
         {/* Seamless Bottom Fade into Page Background (#e8edf5) on Scroll */}
         <div
           style={{ opacity: bottomFadeOpacity }}
-          className="absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-[#e8edf5] via-[#e8edf5]/70 to-transparent pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-[#e8edf5] via-[#e8edf5]/60 to-transparent pointer-events-none"
         />
 
         {/* Expanded Full-Screen Hero Overlay (visible at load, fades cleanly as you scroll) */}
