@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail, User, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -73,7 +74,8 @@ export default function RegisterPage() {
 
   return (
     <div className="py-20 bg-[#e8edf5] min-h-screen flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-[#e8edf5] rounded-3xl shadow-[12px_12px_28px_#c5d0e0,-12px_-12px_28px_#ffffff] border border-white/80 p-8 sm:p-10">
+      <div className="relative max-w-md w-full bg-[#e8edf5] rounded-3xl shadow-[12px_12px_28px_#c5d0e0,-12px_-12px_28px_#ffffff] border border-white/80 p-8 sm:p-10">
+        <CardGlow />
         <div className="text-center mb-8">
           <div className="inline-block p-2 rounded-2xl bg-[#e8edf5] shadow-[4px_4px_10px_#c5d0e0,-4px_-4px_10px_#ffffff] border border-white/80 mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}

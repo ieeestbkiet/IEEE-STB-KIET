@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Code2, Github, Linkedin, Globe, X } from 'lucide-react';
+import { CardGlow } from './CardGlow';
 
 export interface DevProfile {
   _id: string;
@@ -94,7 +95,8 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
 
   return (
     <>
-      <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-between space-y-3">
+      <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-between space-y-3">
+        <CardGlow />
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-ieee-blue flex items-center gap-1.5 mb-3.5">
             <Code2 className="w-3.5 h-3.5 shrink-0" />

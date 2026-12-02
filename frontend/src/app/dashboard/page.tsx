@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { EmptyState } from '../../components/EmptyState';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function MemberDashboardPage() {
   const router = useRouter();
@@ -77,7 +78,8 @@ export default function MemberDashboardPage() {
     <div className="py-12 bg-[#e8edf5] min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Welcome Header */}
-        <div className="neu-card rounded-3xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/60">
+        <div className="relative neu-card rounded-3xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/60">
+          <CardGlow />
           <div className="flex items-center gap-5">
             <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-ieee-blue font-extrabold text-2xl flex items-center justify-center">
               {user.name.charAt(0).toUpperCase()}
@@ -105,7 +107,8 @@ export default function MemberDashboardPage() {
 
         {/* Core Member Executive Switcher */}
         {user.isCoreMember && (
-          <div className="neu-card rounded-3xl p-6 sm:p-7 border border-amber-300/40 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-gradient-to-r from-amber-500/10 via-[#e8edf5] to-blue-500/10">
+          <div className="relative neu-card rounded-3xl p-6 sm:p-7 border border-amber-300/40 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-gradient-to-r from-amber-500/10 via-[#e8edf5] to-blue-500/10">
+            <CardGlow />
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold text-xl shadow-[-3px_-3px_6px_#ffffff,3px_3px_6px_#c4d0e0] shrink-0">
                 ★
@@ -140,7 +143,8 @@ export default function MemberDashboardPage() {
         )}
 
         {/* 1. MEMBERSHIP DETAILS */}
-        <div className="neu-card-lg rounded-3xl p-8 bg-[#e8edf5] border border-white/80 relative overflow-hidden">
+        <div className="neu-card-lg rounded-3xl p-8 bg-[#e8edf5] border border-white/80 relative">
+          <CardGlow />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2">
               <span className="neu-pill-active text-ieee-blue text-[10px] font-bold uppercase tracking-widest px-3 py-1">
@@ -198,7 +202,8 @@ export default function MemberDashboardPage() {
         </div>
 
         {/* 2. CERTIFICATES ISSUED */}
-        <div className="neu-card rounded-3xl p-8 border border-white/60 space-y-6">
+        <div className="relative neu-card rounded-3xl p-8 border border-white/60 space-y-6">
+          <CardGlow />
           <div className="flex items-center justify-between pb-4 border-b border-slate-300/40">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl neu-card-sm flex items-center justify-center text-purple-600">
@@ -228,8 +233,9 @@ export default function MemberDashboardPage() {
               {certificates.map((cert: any) => (
                 <div
                   key={cert._id}
-                  className="neu-card-sm rounded-2xl p-6 border border-white/60 flex flex-col justify-between space-y-4 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition"
+                  className="relative neu-card-sm rounded-2xl p-6 border border-white/60 flex flex-col justify-between space-y-4 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition"
                 >
+                  <CardGlow />
                   <div className="space-y-2">
                     <span className="text-[10px] font-mono font-bold text-slate-600 neu-pill px-2.5 py-1 inline-block">
                       ID: {cert.credentialId}
@@ -258,7 +264,8 @@ export default function MemberDashboardPage() {
         </div>
 
         {/* 3. PARTICIPATIONS & ENGAGEMENTS */}
-        <div className="neu-card rounded-3xl p-8 border border-white/60 space-y-6">
+        <div className="relative neu-card rounded-3xl p-8 border border-white/60 space-y-6">
+          <CardGlow />
           <div className="flex items-center gap-3 pb-4 border-b border-slate-300/40">
             <div className="w-10 h-10 rounded-xl neu-card-sm flex items-center justify-center text-ieee-blue">
               <Calendar className="w-5 h-5" />

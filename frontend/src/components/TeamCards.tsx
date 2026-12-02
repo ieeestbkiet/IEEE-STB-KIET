@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Linkedin, Github, Mail } from 'lucide-react';
+import { CardGlow } from './CardGlow';
 
 export const corePillarThemes = [
   {
@@ -76,9 +77,11 @@ export const CoreLeadCard: React.FC<{ member: any; index: number }> = ({ member,
 
   return (
     <div
-      className="relative group flex flex-col justify-between overflow-hidden rounded-t-[5.5rem] rounded-b-[2rem] shadow-[-10px_-10px_24px_#ffffff,10px_10px_24px_#c4d0e0] border-2 border-white/70 hover:translate-y-[-8px] transition-all duration-500"
+      className="relative group flex flex-col justify-between rounded-t-[5.5rem] rounded-b-[2rem] shadow-[-10px_-10px_24px_#ffffff,10px_10px_24px_#c4d0e0] border-2 border-white/70 hover:translate-y-[-8px] transition-all duration-500"
       style={{ minHeight: '500px' }}
     >
+      <CardGlow className="z-40" />
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
       <div className="absolute inset-0 w-full h-full overflow-hidden">
         {member.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -151,6 +154,7 @@ export const CoreLeadCard: React.FC<{ member: any; index: number }> = ({ member,
           </div>
         </div>
       </div>
+      </div>
     </div>
   );
 };
@@ -164,7 +168,8 @@ export const RegularMemberCard: React.FC<{ member: any; index: number }> = ({ me
   const socials = getMemberSocials(member);
 
   return (
-    <div className="neu-card rounded-3xl p-6 border border-white/70 text-center flex flex-col items-center justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] hover:translate-y-[-4px] transition-all duration-300 group">
+    <div className="relative neu-card rounded-3xl p-6 border border-white/70 text-center flex flex-col items-center justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] hover:translate-y-[-4px] transition-all duration-300 group">
+      <CardGlow />
       <div className="w-full flex flex-col items-center">
         <div className="relative w-36 h-44 mb-4 flex items-end justify-center">
           <div

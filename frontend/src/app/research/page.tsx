@@ -6,6 +6,7 @@ import { BookOpen, ExternalLink, Calendar, Search } from 'lucide-react';
 import { fetcher } from '../../lib/api';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function ResearchPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,8 +62,9 @@ export default function ResearchPage() {
             {filtered.map((paper: any) => (
               <div
                 key={paper._id}
-                className="neu-card rounded-3xl border border-white/60 p-6 sm:p-8 space-y-4 hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300"
+                className="relative neu-card rounded-3xl border border-white/60 p-6 sm:p-8 space-y-4 hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300"
               >
+                <CardGlow />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <span className="text-xs font-bold text-ieee-blue neu-pill px-3 py-1">

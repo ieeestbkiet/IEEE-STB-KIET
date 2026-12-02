@@ -26,6 +26,7 @@ import { HeroScrollShowcase } from '../components/HeroScrollShowcase';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
+import { CardGlow } from '../components/CardGlow';
 
 const DEFAULT_HERO_PHOTO =
   'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
@@ -164,7 +165,8 @@ export default function HomePage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {events.map((evt: any, idx: number) => (
                   <ScrollReveal key={evt._id} variant="fade-scale" delay={idx * 100}>
-                    <div className="h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 overflow-hidden flex flex-col justify-between hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
+                    <div className="relative h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
+                      <CardGlow />
                       <div>
                         {evt.coverImage ? (
                           <div className="h-52 w-full p-3 pb-0">
@@ -271,7 +273,8 @@ export default function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {socialPosts.map((post: any, idx: number) => (
                   <ScrollReveal key={post._id} variant="fade-scale" delay={idx * 90}>
-                    <div className="h-full p-4 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group">
+                    <div className="relative h-full p-4 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group">
+                      <CardGlow />
                       <div>
                         <div className="h-52 w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -436,7 +439,8 @@ export default function HomePage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {papers.map((paper: any, idx: number) => (
                   <ScrollReveal key={paper._id} variant="fade-up" delay={idx * 100}>
-                    <div className="h-full neu-card rounded-3xl p-6 border border-white/70 flex flex-col justify-between space-y-4 hover:-translate-y-1 transition-all duration-300">
+                    <div className="relative h-full neu-card rounded-3xl p-6 border border-white/70 flex flex-col justify-between space-y-4 hover:-translate-y-1 transition-all duration-300">
+                      <CardGlow />
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[11px] font-bold text-ieee-blue neu-pill px-3 py-1">
@@ -508,7 +512,8 @@ export default function HomePage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 items-center">
                 {sponsors.map((sp: any, idx: number) => (
                   <ScrollReveal key={sp._id} variant="fade-scale" delay={idx * 60}>
-                    <div className="p-5 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] border border-white/80 flex items-center justify-center h-24 hover:shadow-[7px_7px_15px_#c5d0e0,-7px_-7px_15px_#ffffff] transition">
+                    <div className="relative p-5 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] border border-white/80 flex items-center justify-center h-24 hover:shadow-[7px_7px_15px_#c5d0e0,-7px_-7px_15px_#ffffff] transition">
+                      <CardGlow />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={sp.logoUrl}
@@ -542,7 +547,8 @@ export default function HomePage() {
             </ScrollReveal>
 
             <ScrollReveal variant="fade-scale" delay={120}>
-              <div className="neu-card rounded-3xl p-8 sm:p-12 border border-white/70 text-center space-y-6">
+              <div className="relative neu-card rounded-3xl p-8 sm:p-12 border border-white/70 text-center space-y-6">
+                <CardGlow />
                 <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-ieee-blue flex items-center justify-center mx-auto">
                   {isRecruitmentOpen ? (
                     <UserPlus className="w-8 h-8 text-ieee-blue" />
@@ -619,7 +625,8 @@ export default function HomePage() {
             >
               {dignitaries.map((dig: any, idx: number) => (
                 <ScrollReveal key={dig._id} variant="fade-scale" delay={idx * 100}>
-                  <div className="h-full p-5 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-center hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
+                  <div className="relative h-full p-5 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-center hover:shadow-[10px_10px_22px_#c5d0e0,-10px_-10px_22px_#ffffff] hover:-translate-y-1 transition-all duration-300">
+                    <CardGlow />
                     <div>
                       {/* Vertical Framed Portrait */}
                       <div className="w-full h-60 rounded-2xl overflow-hidden bg-[#e8edf5] p-1.5 shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] border border-white/80 mb-5">

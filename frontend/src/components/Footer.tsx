@@ -6,6 +6,7 @@ import useSWR from 'swr';
 import { Mail, MapPin, ExternalLink, Code2 } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { DevelopersCornerCard } from './DevelopersCorner';
+import { CardGlow } from './CardGlow';
 
 const BranchContactRows: React.FC<{ address?: string; email?: string; compact?: boolean }> = ({
   address,
@@ -68,7 +69,8 @@ export const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-12 border-b border-slate-300/60">
           {/* Branch Bio in Neumorphic Card */}
-          <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3.5">
+          <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3.5">
+            <CardGlow />
             <div className="flex items-center gap-3">
               <div className="p-1 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -93,7 +95,8 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Quick Links */}
-          <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+          <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+            <CardGlow />
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-ieee-blue">Quick Navigation</h4>
             <ul className="space-y-2 text-xs">
               <li>
@@ -130,7 +133,8 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Official IEEE Links */}
-          <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+          <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+            <CardGlow />
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-ieee-blue">IEEE Network</h4>
             <ul className="space-y-2 text-xs font-medium">
               <li>
@@ -163,12 +167,14 @@ export const Footer: React.FC = () => {
               title={devSection?.title || 'Developers Corner'}
             />
           ) : (address || email) ? (
-            <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+            <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
+              <CardGlow />
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-ieee-blue">Branch Contact</h4>
               <BranchContactRows address={address} email={email} />
             </div>
           ) : (
-            <div className="p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-center items-center text-center">
+            <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-center items-center text-center">
+              <CardGlow />
               <span className="text-xs text-slate-500 font-medium">IEEE Student Branch KIET</span>
               <span className="text-[11px] text-slate-400 mt-1">Advancing Technology for Humanity</span>
             </div>

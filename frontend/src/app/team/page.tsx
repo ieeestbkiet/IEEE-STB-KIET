@@ -13,6 +13,7 @@ import {
 import { fetcher } from '../../lib/api';
 import { EmptyState } from '../../components/EmptyState';
 import { CoreLeadCard, RegularMemberCard } from '../../components/TeamCards';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function TeamPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -84,7 +85,8 @@ export default function TeamPage() {
           </div>
 
           {/* Institutional Dignitaries Banner Link */}
-          <div className="neu-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 border border-white/70 text-left">
+          <div className="relative neu-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 border border-white/70 text-left">
+            <CardGlow />
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c4d0e0,inset_-2px_-2px_5px_#ffffff] text-ieee-blue flex items-center justify-center shrink-0">
                 <Award className="w-6 h-6" />

@@ -19,6 +19,7 @@ import { fetcher, api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { CardGlow } from '../../components/CardGlow';
 
 const DOMAINS = [
   'Technical & Web Development',
@@ -102,7 +103,8 @@ export default function RecruitmentPage() {
             <div className="w-8 h-8 border-4 border-ieee-blue border-t-transparent rounded-full animate-spin" />
           </div>
         ) : !isOpen ? (
-          <div className="neu-card rounded-3xl p-10 sm:p-14 border border-white/70 text-center max-w-xl mx-auto space-y-6">
+          <div className="relative neu-card rounded-3xl p-10 sm:p-14 border border-white/70 text-center max-w-xl mx-auto space-y-6">
+            <CardGlow />
             <div className="w-20 h-20 rounded-3xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-ieee-blue flex items-center justify-center mx-auto">
               <Bell className="w-10 h-10 animate-bounce text-ieee-blue" />
             </div>
@@ -139,7 +141,8 @@ export default function RecruitmentPage() {
             </div>
           </div>
         ) : submitted ? (
-          <div className="neu-card rounded-3xl p-12 border border-white/70 text-center max-w-lg mx-auto">
+          <div className="relative neu-card rounded-3xl p-12 border border-white/70 text-center max-w-lg mx-auto">
+            <CardGlow />
             <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-emerald-600 flex items-center justify-center mx-auto mb-5">
               <CheckCircle2 className="w-9 h-9" />
             </div>
@@ -159,7 +162,8 @@ export default function RecruitmentPage() {
             </button>
           </div>
         ) : (
-          <div className="neu-card-lg rounded-3xl p-8 sm:p-12 border border-white/70">
+          <div className="relative neu-card-lg rounded-3xl p-8 sm:p-12 border border-white/70">
+            <CardGlow />
             {/* Drive Details Header */}
             <div className="mb-8 pb-6 border-b border-slate-300/40">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 neu-pill px-3 py-1 inline-block mb-3">

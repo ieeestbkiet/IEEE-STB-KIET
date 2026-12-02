@@ -6,6 +6,7 @@ import { DollarSign, ExternalLink } from 'lucide-react';
 import { fetcher } from '../../lib/api';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function SponsorsPage() {
   const { data: spRes, isLoading } = useSWR('/sponsors', fetcher);
@@ -35,8 +36,9 @@ export default function SponsorsPage() {
             {sponsors.map((sp: any) => (
               <div
                 key={sp._id}
-                className="neu-card rounded-3xl p-6 border border-white/60 flex flex-col items-center text-center justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300"
+                className="relative neu-card rounded-3xl p-6 border border-white/60 flex flex-col items-center text-center justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300"
               >
+                <CardGlow />
                 <div className="w-full flex flex-col items-center">
                   <div className="w-36 h-24 neu-inset rounded-2xl p-3 flex items-center justify-center mb-4">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

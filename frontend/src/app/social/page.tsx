@@ -6,6 +6,7 @@ import { Share2, ExternalLink, Instagram, Linkedin, Sparkles } from 'lucide-reac
 import { fetcher } from '../../lib/api';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { CardGlow } from '../../components/CardGlow';
 
 export default function SocialPage() {
   const { data: socialRes, isLoading } = useSWR('/social', fetcher);
@@ -35,10 +36,11 @@ export default function SocialPage() {
             {posts.map((post: any) => (
               <div
                 key={post._id}
-                className="neu-card rounded-3xl overflow-hidden border border-white/60 flex flex-col justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300 group"
+                className="relative neu-card rounded-3xl border border-white/60 flex flex-col justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300 group"
               >
+                <CardGlow />
                 <div>
-                  <div className="h-64 w-full bg-[#e8edf5] overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]">
+                  <div className="h-64 w-full rounded-t-3xl bg-[#e8edf5] overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={post.imageUrl}
