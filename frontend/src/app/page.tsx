@@ -433,20 +433,39 @@ export default function HomePage() {
                 />
               </ScrollReveal>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 items-center">
-                {sponsors.map((sp: any, idx: number) => (
-                  <ScrollReveal key={sp._id} variant="fade-scale" delay={idx * 60}>
-                    <div className="relative p-5 rounded-2xl bg-[#e8edf5] shadow-[5px_5px_12px_#c5d0e0,-5px_-5px_12px_#ffffff] border border-white/80 flex items-center justify-center h-24 hover:shadow-[7px_7px_15px_#c5d0e0,-7px_-7px_15px_#ffffff] transition">
-                      <CardGlow />
+              <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-10 sm:gap-x-16 sm:gap-y-12 py-4">
+                {sponsors.map((sp: any, idx: number) => {
+                  const sponsorItem = (
+                    <div className="group flex flex-col items-center justify-center text-center gap-3 px-2 py-1 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={sp.logoUrl}
                         alt={sp.name}
-                        className="max-h-12 max-w-full object-contain filter grayscale hover:grayscale-0 transition"
+                        className="h-14 sm:h-16 w-auto max-w-[160px] object-contain opacity-85 grayscale-[25%] group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] drop-shadow-sm"
                       />
+                      <span className="text-sm font-bold tracking-tight text-slate-700 group-hover:text-ieee-blue transition-colors duration-300">
+                        {sp.name}
+                      </span>
                     </div>
-                  </ScrollReveal>
-                ))}
+                  );
+
+                  return (
+                    <ScrollReveal key={sp._id} variant="fade-up" delay={(idx % 4) * 70}>
+                      {sp.websiteUrl ? (
+                        <a
+                          href={sp.websiteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block focus:outline-none"
+                        >
+                          {sponsorItem}
+                        </a>
+                      ) : (
+                        sponsorItem
+                      )}
+                    </ScrollReveal>
+                  );
+                })}
               </div>
             )}
           </div>
