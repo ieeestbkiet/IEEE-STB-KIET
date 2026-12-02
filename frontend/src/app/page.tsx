@@ -533,7 +533,7 @@ export default function HomePage() {
       {/* 7. JOIN TEAM / RECRUITMENT SECTION                                    */}
       {/* ===================================================================== */}
       {isSectionVisible('recruitment') && (
-        <section id="join" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section id="join" className="scroll-mt-20 py-20 border-b border-white/80 last-of-type:border-b-0">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <SectionHeader
@@ -604,7 +604,7 @@ export default function HomePage() {
       {/* 8. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
       {/* ===================================================================== */}
       {isSectionVisible('dignitaries') && dignitaries.length > 0 && (
-        <section id="dignitaries" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section id="dignitaries" className="scroll-mt-20 py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <SectionHeader

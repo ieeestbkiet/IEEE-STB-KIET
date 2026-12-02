@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
+import { motion, useReducedMotion } from 'motion/react';
 import { Mail, MapPin, ExternalLink, Code2 } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { DevelopersCornerCard } from './DevelopersCorner';
 import { CardGlow } from './CardGlow';
+import { BackgroundCubesGrid } from './ui/background-cubes-grid';
 
 const BranchContactRows: React.FC<{ address?: string; email?: string; compact?: boolean }> = ({
   address,
@@ -64,9 +66,98 @@ export const Footer: React.FC = () => {
   const isDevCornerVisible = devSection ? devSection.isVisible : true;
   const showDevCornerCard = isDevCornerVisible && devProfiles.length > 0;
 
+  const footerRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [isPoppedUp, setIsPoppedUp] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setIsPoppedUp(true);
+      return;
+    }
+
+    const checkBottomReached = () => {
+      const footerEl = footerRef.current;
+      if (!footerEl) return;
+
+      const rect = footerEl.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      const scrolledToBottom = window.scrollY + viewportHeight >= docHeight - 140;
+      const footerEnteredBottom = rect.top <= viewportHeight - 90;
+
+      setIsPoppedUp((prev) => {
+        if (scrolledToBottom || footerEnteredBottom) return true;
+        if (prev && rect.top > viewportHeight - 25) return false;
+        return prev;
+      });
+    };
+
+    checkBottomReached();
+    window.addEventListener('scroll', checkBottomReached, { passive: true });
+    window.addEventListener('resize', checkBottomReached, { passive: true });
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(checkBottomReached)
+        : null;
+    observer?.observe(document.body);
+
+    return () => {
+      window.removeEventListener('scroll', checkBottomReached);
+      window.removeEventListener('resize', checkBottomReached);
+      observer?.disconnect();
+    };
+  }, [prefersReducedMotion]);
+
+  const visible = prefersReducedMotion || isPoppedUp;
+
   return (
-    <footer className="bg-[#e8edf5] text-slate-600 border-t border-white/90 shadow-[0_-8px_24px_#c5d0e0] pt-16 pb-10 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer ref={footerRef} className="overflow-hidden bg-[#e8edf5] transition-colors">
+      <motion.div
+        aria-hidden={!visible}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 56, scale: 0.98 }}
+        animate={
+          visible
+            ? { opacity: 1, y: 0, scale: 1 }
+            : { opacity: 0, y: 56, scale: 0.98 }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 250, damping: 24, mass: 0.9 }
+        }
+        className={`relative isolate w-full overflow-hidden bg-[#e8edf5] text-slate-600 pt-16 pb-10 ${
+          visible ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
+        {/* Softly Faded Top Seam Hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
+        />
+        {/* Interactive Isometric Cubes Background with Soft Side & Vertical Edge Fades */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_16%,black_84%,transparent)]"
+        >
+          <BackgroundCubesGrid
+            cellSize={100}
+            gap={0.03}
+            topColor="#e8edf5"
+            leftColor="#d3deec"
+            rightColor="#c1cee0"
+            glowColor="#0088cc"
+            glow={0.45}
+            amplitude={0.55}
+          />
+          <div className="absolute inset-y-0 left-0 w-24 sm:w-52 bg-gradient-to-r from-[#e8edf5] via-[#e8edf5]/60 to-transparent" />
+          <div className="absolute inset-y-0 right-0 w-24 sm:w-52 bg-gradient-to-l from-[#e8edf5] via-[#e8edf5]/60 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#e8edf5] via-[#e8edf5]/70 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#e8edf5] to-transparent" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-12 border-b border-slate-300/60">
           {/* Branch Bio in Neumorphic Card */}
           <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3.5">
@@ -189,7 +280,8 @@ export const Footer: React.FC = () => {
             <span>Designed & Engineered for IEEE STB KIET</span>
           </div>
         </div>
-      </div>
+        </div>
+      </motion.div>
     </footer>
   );
 };
