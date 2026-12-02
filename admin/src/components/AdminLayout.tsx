@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -23,6 +23,17 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+const DEFAULT_PUBLIC_SITE_URL = 'https://ieee-stb-kiet-eight.vercel.app';
+const LOCAL_PUBLIC_SITE_URL = 'http://localhost:3000';
+
+const resolvePublicSiteUrl = (isLocalBrowser = false): string => {
+  const envUrl = process.env.NEXT_PUBLIC_FRONTEND_URL?.trim().replace(/\/+$/, '');
+  if (isLocalBrowser) {
+    return envUrl || LOCAL_PUBLIC_SITE_URL;
+  }
+  return envUrl && !envUrl.includes('localhost') ? envUrl : DEFAULT_PUBLIC_SITE_URL;
+};
+
 interface AdminLayoutProps {
   children: React.ReactNode;
 }
@@ -31,6 +42,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const { user, role, isSuperAdmin, hasPermission, logout, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [publicSiteUrl, setPublicSiteUrl] = useState<string>(() => resolvePublicSiteUrl(false));
+
+  useEffect(() => {
+    const hostname = window.location.hostname;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      setPublicSiteUrl(resolvePublicSiteUrl(true));
+    }
+  }, []);
 
   useEffect(() => {
     if (!loading && !user && pathname !== '/login') {
@@ -225,9 +244,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
           <div className="flex items-center gap-4">
             <a
-              href="https://ieee-stb-kiet-theta.vercel.app"
+              href={publicSiteUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="neu-btn px-4 py-2 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark transition flex items-center gap-1"
             >
               <span>View Public Website</span>
