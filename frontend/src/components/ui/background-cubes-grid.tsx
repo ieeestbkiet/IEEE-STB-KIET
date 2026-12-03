@@ -121,7 +121,7 @@ function initWebGLRenderer(canvas: HTMLCanvasElement, antialias = true): THREE.W
 }
 
 /**
- * Shared lifecycle hook handling WebGL initialization, context loss fallback, and animation pausing.
+ * Shared lifecycle hook handling WebGL initialization, context loss fallback, optional 2D canvas fallback, and animation pausing.
  */
 function useCubesScene(
   active: boolean,
@@ -131,6 +131,7 @@ function useCubesScene(
     onRenderError: () => void,
   ) => SceneHandle | null,
   deps: readonly unknown[],
+  fallbackFactory?: (canvas: HTMLCanvasElement, container: HTMLDivElement) => SceneHandle | null,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -139,12 +140,31 @@ function useCubesScene(
   activeRef.current = active;
   const factoryRef = useRef(factory);
   factoryRef.current = factory;
+  const fallbackRef = useRef(fallbackFactory);
+  fallbackRef.current = fallbackFactory;
+  const hasFallback = Boolean(fallbackFactory);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
-    if (webglUnavailable || !canvas || !container) return;
+    if (!canvas || !container) return;
+
+    if (webglUnavailable) {
+      if (!fallbackRef.current) return;
+      let fallbackHandle: SceneHandle | null = null;
+      try {
+        fallbackHandle = fallbackRef.current(canvas, container);
+      } catch {
+        fallbackHandle = null;
+      }
+      if (!fallbackHandle) return;
+      updateRef.current = fallbackHandle.update;
+      return () => {
+        updateRef.current = null;
+        fallbackHandle?.dispose();
+      };
+    }
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
@@ -176,33 +196,26 @@ function useCubesScene(
   }, [webglUnavailable, ...deps]);
 
   useAnimationFrame((_, delta) => {
-    if (!activeRef.current || webglUnavailable) return;
+    if (!activeRef.current) return;
+    if (webglUnavailable && !hasFallback) return;
     updateRef.current?.(Math.min(delta / 1000, 0.1));
   });
 
   return { containerRef, canvasRef, webglUnavailable };
 }
 
-function createIsometricScene(
-  canvas: HTMLCanvasElement,
-  container: HTMLDivElement,
-  options: Required<Omit<IsometricCubesProps, "className" | "variant" | "active">>,
-  onRenderError?: () => void,
-): SceneHandle | null {
-  const {
-    cellSize,
-    gap,
-    topColor,
-    leftColor,
-    rightColor,
-    amplitude,
-    speed,
-    damping,
-    idleRipples,
-    idleDelay,
-    glowColor,
-    glow,
-  } = options;
+type WaveSimOptions = {
+  speed: number;
+  damping: number;
+  idleRipples: boolean;
+  idleDelay: number;
+};
+
+/**
+ * Shared 120 Hz fixed-timestep 2D wave-equation + glow-field simulation used by both WebGL and 2D Canvas renderers.
+ */
+function createIsometricSimulation(options: WaveSimOptions) {
+  const { speed, damping, idleRipples, idleDelay } = options;
 
   const c2 = Math.min((speed / SIM_HZ) ** 2, 0.5);
   // Per-second rates. While the pointer moves (or auto mode runs), waves travel freely and a
@@ -216,96 +229,39 @@ function createIsometricScene(
   const SETTLE_RAMP = 0.8;
   const FLAT = 0.004;
 
-  const renderer = initWebGLRenderer(canvas, true);
-  if (!renderer) return null;
-  renderer.setClearColor(topColor);
-  const scene = new THREE.Scene();
-
-  // True isometric view: camera on the (1, 1, 1) diagonal.
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
-  camera.position.set(10, 10, 10);
-  camera.lookAt(0, 0, 0);
-
-  const material = new THREE.ShaderMaterial({
-    vertexShader: isoVertexShader,
-    fragmentShader: isoFragmentShader,
-    uniforms: {
-      uAmplitude: { value: amplitude },
-      uTop: { value: new THREE.Color(topColor) },
-      uLeft: { value: new THREE.Color(leftColor) },
-      uRight: { value: new THREE.Color(rightColor) },
-      uGlowColor: { value: new THREE.Color(glowColor) },
-      uGlow: { value: glow },
-    },
-  });
-
   let size = 0;
   let height = new Float32Array(0);
   let velocity = new Float32Array(0);
   let lastHeight = new Float32Array(0);
   let glowField = new Float32Array(0);
-  let geometry: THREE.InstancedBufferGeometry | null = null;
-  let heightAttribute: THREE.InstancedBufferAttribute | null = null;
-  let glowAttribute: THREE.InstancedBufferAttribute | null = null;
-  let mesh: THREE.Mesh | null = null;
+  let displayHeight = new Float32Array(0);
 
-  const build = (count: number) => {
-    if (mesh) scene.remove(mesh);
-    geometry?.dispose();
-    size = count;
+  let awake = true;
+  let needsRender = true;
+  let target: { x: number; z: number } | null = null;
+  let brushAt: { x: number; z: number } | null = null;
+  let idleTime = 0;
+  let quietTime = 0;
+  let idleTimer = 0;
+  let autoMode = false;
+  let lastEnergy = 0;
+  let accumulator = 0;
+
+  const ensureSize = (needed: number): boolean => {
+    if (needed <= size) {
+      awake = true;
+      needsRender = true;
+      return false;
+    }
+    size = needed;
     height = new Float32Array(size * size);
     velocity = new Float32Array(size * size);
     lastHeight = new Float32Array(size * size);
     glowField = new Float32Array(size * size);
-
-    // Tall columns so deep troughs never expose the bottom of a cube.
-    const box = new THREE.BoxGeometry(1 - gap, 16, 1 - gap).translate(0, -8, 0);
-    geometry = new THREE.InstancedBufferGeometry();
-    geometry.index = box.index;
-    geometry.setAttribute("position", box.getAttribute("position"));
-    geometry.setAttribute("normal", box.getAttribute("normal"));
-
-    const offsets = new Float32Array(size * size * 2);
-    const half = (size - 1) / 2;
-    for (let i = 0; i < size; i++) {
-      for (let j = 0; j < size; j++) {
-        offsets[(i * size + j) * 2] = i - half;
-        offsets[(i * size + j) * 2 + 1] = j - half;
-      }
-    }
-    geometry.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 2));
-    heightAttribute = new THREE.InstancedBufferAttribute(new Float32Array(size * size), 1);
-    heightAttribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("aHeight", heightAttribute);
-    glowAttribute = new THREE.InstancedBufferAttribute(glowField, 1);
-    glowAttribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("aGlow", glowAttribute);
-    geometry.instanceCount = size * size;
-
-    mesh = new THREE.Mesh(geometry, material);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-  };
-
-  let awake = true;
-  const resize = () => {
-    const width = container.clientWidth;
-    const viewHeight = container.clientHeight;
-    if (!width || !viewHeight) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, viewHeight, false);
-
-    // A tile's top face spans sqrt(2) world units across the screen.
-    const scale = cellSize / Math.SQRT2;
-    camera.left = -width / 2 / scale;
-    camera.right = width / 2 / scale;
-    camera.top = viewHeight / 2 / scale;
-    camera.bottom = -viewHeight / 2 / scale;
-    camera.updateProjectionMatrix();
-
-    const needed = Math.ceil(((width + viewHeight * 2) / cellSize) * 1.1) + 4;
-    if (needed > size) build(needed);
+    displayHeight = new Float32Array(size * size);
     awake = true;
+    needsRender = true;
+    return true;
   };
 
   // Smooth Gaussian push into the velocity field, centred on a fractional grid position.
@@ -322,39 +278,19 @@ function createIsometricScene(
       }
     }
     awake = true;
+    needsRender = true;
   };
 
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const hit = new THREE.Vector3();
-  let target: { x: number; z: number } | null = null;
-  let brushAt: { x: number; z: number } | null = null;
-  let idleTime = 0;
-  let quietTime = 0;
-  let idleTimer = 0;
-  let autoMode = false;
-  let lastEnergy = 0;
-
-  // Listen on window so content placed above the canvas does not block ripples.
-  const onPointerMove = (e: PointerEvent) => {
-    const rect = container.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    if (Math.abs(nx) > 1 || Math.abs(ny) > 1) {
-      target = null;
-      brushAt = null;
-      return;
-    }
-    pointer.set(nx, ny);
-    raycaster.setFromCamera(pointer, camera);
-    if (!raycaster.ray.intersectPlane(ground, hit)) return;
-    const half = (size - 1) / 2;
-    target = { x: hit.x + half, z: hit.z + half };
+  const setPointerTarget = (x: number, z: number) => {
+    target = { x, z };
     idleTime = 0;
     quietTime = 0;
     autoMode = false;
+  };
+
+  const clearPointerTarget = () => {
+    target = null;
+    brushAt = null;
   };
 
   // Drag the brush along the path the pointer travelled since the last frame.
@@ -411,9 +347,8 @@ function createIsometricScene(
     }
   };
 
-  let accumulator = 0;
-  const update = (delta: number) => {
-    if (!heightAttribute || !glowAttribute) return;
+  const advance = (delta: number): boolean => {
+    if (size === 0) return false;
 
     idleTime += delta;
     // Auto mode starts only after the grid has been flat and still for `idleDelay` seconds.
@@ -436,42 +371,418 @@ function createIsometricScene(
     }
 
     applyPointer();
-    if (!awake) {
+    if (!awake && !needsRender) {
       lastEnergy = 0;
-      return;
+      return false;
     }
 
-    accumulator = Math.min(accumulator + delta, STEP * 8);
-    while (accumulator >= STEP) {
-      step();
-      accumulator -= STEP;
-    }
-
-    // Blend the last two simulation states so motion stays smooth at any refresh rate.
-    const alpha = accumulator / STEP;
-    const display = heightAttribute.array as Float32Array;
     let wave = 0;
     let light = 0;
-    for (let k = 0; k < height.length; k++) {
-      display[k] = lastHeight[k] + (height[k] - lastHeight[k]) * alpha;
-      wave = Math.max(wave, Math.abs(height[k]), Math.abs(velocity[k]) * 20);
-      light = Math.max(light, glowField[k]);
+    if (awake) {
+      accumulator = Math.min(accumulator + delta, STEP * 8);
+      while (accumulator >= STEP) {
+        step();
+        accumulator -= STEP;
+      }
+
+      // Blend the last two simulation states so motion stays smooth at any refresh rate.
+      const alpha = accumulator / STEP;
+      for (let k = 0; k < height.length; k++) {
+        displayHeight[k] = lastHeight[k] + (height[k] - lastHeight[k]) * alpha;
+        wave = Math.max(wave, Math.abs(height[k]), Math.abs(velocity[k]) * 20);
+        light = Math.max(light, glowField[k]);
+      }
+      lastEnergy = wave;
+      if (Math.max(wave, light) < 1e-4) awake = false;
     }
+
+    needsRender = false;
+    return true;
+  };
+
+  return {
+    get size() {
+      return size;
+    },
+    get displayHeight() {
+      return displayHeight;
+    },
+    get glowField() {
+      return glowField;
+    },
+    ensureSize,
+    setPointerTarget,
+    clearPointerTarget,
+    advance,
+  };
+}
+
+function parseRgbColor(cssColor: string): [number, number, number] {
+  const hex = cssColor.trim();
+  if (hex.startsWith("#")) {
+    const raw = hex.slice(1);
+    if (raw.length === 3) {
+      const r = parseInt(raw[0] + raw[0], 16);
+      const g = parseInt(raw[1] + raw[1], 16);
+      const b = parseInt(raw[2] + raw[2], 16);
+      if (!Number.isNaN(r)) return [r, g, b];
+    } else if (raw.length === 6) {
+      const r = parseInt(raw.slice(0, 2), 16);
+      const g = parseInt(raw.slice(2, 4), 16);
+      const b = parseInt(raw.slice(4, 6), 16);
+      if (!Number.isNaN(r)) return [r, g, b];
+    }
+  }
+  const c = new THREE.Color(cssColor).convertLinearToSRGB();
+  return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+}
+
+function mixRgbCss(a: [number, number, number], b: [number, number, number], t: number): string {
+  const k = t < 0 ? 0 : t > 1 ? 1 : t;
+  const r = Math.round(a[0] + (b[0] - a[0]) * k);
+  const g = Math.round(a[1] + (b[1] - a[1]) * k);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * k);
+  return `rgb(${r},${g},${bl})`;
+}
+
+/**
+ * Software 2D Canvas renderer mirroring createIsometricScene when WebGL is unavailable.
+ */
+function createIsometric2DScene(
+  canvas: HTMLCanvasElement,
+  container: HTMLDivElement,
+  options: Required<Omit<IsometricCubesProps, "className" | "variant" | "active">>,
+): SceneHandle | null {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const { cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idleRipples, idleDelay, glowColor, glow } =
+    options;
+  const sim = createIsometricSimulation({ speed, damping, idleRipples, idleDelay });
+
+  const topRgb = parseRgbColor(topColor);
+  const leftRgb = parseRgbColor(leftColor);
+  const rightRgb = parseRgbColor(rightColor);
+  const glowRgb = parseRgbColor(glowColor);
+  const topBaseCss = mixRgbCss(topRgb, topRgb, 0);
+  const leftBaseCss = mixRgbCss(leftRgb, leftRgb, 0);
+  const rightBaseCss = mixRgbCss(rightRgb, rightRgb, 0);
+
+  const SQRT3 = Math.sqrt(3);
+  const tile = 1 - gap;
+  const halfCell = cellSize * 0.5;
+  const isoY = cellSize / (2 * SQRT3);
+  const heightPx = cellSize / SQRT3;
+  const hw = tile * halfCell;
+  const hh = tile * isoY;
+  const colDepth = Math.max(hh * 3, heightPx * (Math.abs(amplitude) * 1.8 + 0.85));
+  const glowFadePx = Math.min(colDepth, heightPx * 2.0);
+
+  let viewW = 0;
+  let viewH = 0;
+  let dpr = 1;
+
+  const resize = () => {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (!width || !height) return;
+    viewW = width;
+    viewH = height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(width * dpr);
+    const ph = Math.round(height * dpr);
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
+    const needed = Math.ceil(((width + height * 2) / cellSize) * 1.1) + 4;
+    sim.ensureSize(needed);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const nx = (px / rect.width) * 2 - 1;
+    const ny = -(py / rect.height) * 2 + 1;
+    if (Math.abs(nx) > 1 || Math.abs(ny) > 1) {
+      sim.clearPointerTarget();
+      return;
+    }
+    const u = (px - viewW * 0.5) / halfCell;
+    const v = (py - viewH * 0.5) / isoY;
+    const halfGrid = (sim.size - 1) * 0.5;
+    sim.setPointerTarget((u + v) * 0.5 + halfGrid, (v - u) * 0.5 + halfGrid);
+  };
+
+  const drawFrame = () => {
+    if (!viewW || !viewH || sim.size === 0) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = topBaseCss;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    const n = sim.size;
+    const halfGrid = (n - 1) * 0.5;
+    const display = sim.displayHeight;
+    const glowField = sim.glowField;
+    const maxDiag = 2 * (n - 1);
+    const maxWyPad = Math.max(heightPx * (Math.abs(amplitude) * 2 + 1), colDepth);
+
+    for (let d = 0; d <= maxDiag; d++) {
+      const iMin = Math.max(0, d - (n - 1));
+      const iMax = Math.min(n - 1, d);
+      for (let i = iMin; i <= iMax; i++) {
+        const j = d - i;
+        const cx = i - halfGrid;
+        const cz = j - halfGrid;
+        const sx = viewW * 0.5 + (cx - cz) * halfCell;
+        if (sx + hw < -4 || sx - hw > viewW + 4) continue;
+
+        const syBase = viewH * 0.5 + (cx + cz) * isoY;
+        if (syBase - maxWyPad > viewH + 4 || syBase + colDepth + hh < -4) continue;
+
+        const k = i * n + j;
+        const x = display[k];
+        // Smooth blend between linear steep troughs and rounded tanh crests matching isoVertexShader
+        const sVal = x <= -0.6 ? 0 : x >= 0.6 ? 1 : ((x + 0.6) / 1.2) ** 2 * (3 - 2 * ((x + 0.6) / 1.2));
+        const shapedH = x * 1.5 + (Math.tanh(x) - x * 1.5) * sVal;
+        const syTop = syBase - shapedH * amplitude * heightPx;
+
+        const glowRaw = glowField[k] * glow;
+        const glowFactor = glowRaw <= 0 ? 0 : glowRaw >= 1 ? 1 : glowRaw;
+        const hasGlow = glowFactor > 0.008;
+
+        // Screen-left (+z normal -> uRight) and screen-right (+x normal -> uLeft) match isoFragmentShader
+        const xLeft = sx - hw;
+        const xRight = sx + hw;
+        const ySideBottom = syTop + hh;
+        const yBot = ySideBottom + colDepth;
+        const yEdgeBot = syTop + colDepth;
+
+        if (hasGlow) {
+          const leftGrad = ctx.createLinearGradient(0, syTop, 0, syTop + glowFadePx);
+          leftGrad.addColorStop(0, mixRgbCss(rightRgb, glowRgb, glowFactor * 0.6));
+          leftGrad.addColorStop(0.55, mixRgbCss(rightRgb, glowRgb, glowFactor * 0.14));
+          leftGrad.addColorStop(1, rightBaseCss);
+          ctx.fillStyle = leftGrad;
+        } else {
+          ctx.fillStyle = rightBaseCss;
+        }
+        ctx.beginPath();
+        ctx.moveTo(xLeft, syTop - 0.35);
+        ctx.lineTo(sx + 0.35, ySideBottom - 0.35);
+        ctx.lineTo(sx + 0.35, yBot);
+        ctx.lineTo(xLeft, yEdgeBot);
+        ctx.closePath();
+        ctx.fill();
+
+        if (hasGlow) {
+          const rightGrad = ctx.createLinearGradient(0, syTop, 0, syTop + glowFadePx);
+          rightGrad.addColorStop(0, mixRgbCss(leftRgb, glowRgb, glowFactor * 0.6));
+          rightGrad.addColorStop(0.55, mixRgbCss(leftRgb, glowRgb, glowFactor * 0.14));
+          rightGrad.addColorStop(1, leftBaseCss);
+          ctx.fillStyle = rightGrad;
+        } else {
+          ctx.fillStyle = leftBaseCss;
+        }
+        ctx.beginPath();
+        ctx.moveTo(sx, ySideBottom - 0.35);
+        ctx.lineTo(xRight, syTop - 0.35);
+        ctx.lineTo(xRight, yEdgeBot);
+        ctx.lineTo(sx, yBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top diamond face: trough shadow toward leftColor + soft glow tint
+        const troughShade = shapedH < 0 ? Math.min(-shapedH, 1) * 0.6 : 0;
+        if (troughShade <= 0.004 && !hasGlow) {
+          ctx.fillStyle = topBaseCss;
+        } else {
+          let r = topRgb[0] + (leftRgb[0] - topRgb[0]) * troughShade;
+          let g = topRgb[1] + (leftRgb[1] - topRgb[1]) * troughShade;
+          let b = topRgb[2] + (leftRgb[2] - topRgb[2]) * troughShade;
+          if (hasGlow) {
+            const gt = glowFactor * 0.2;
+            r += (glowRgb[0] - r) * gt;
+            g += (glowRgb[1] - g) * gt;
+            b += (glowRgb[2] - b) * gt;
+          }
+          ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+        }
+        ctx.beginPath();
+        ctx.moveTo(sx, syTop - hh);
+        ctx.lineTo(xRight, syTop);
+        ctx.lineTo(sx, ySideBottom);
+        ctx.lineTo(xLeft, syTop);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  };
+
+  const update = (delta: number) => {
+    if (sim.advance(delta)) {
+      drawFrame();
+    }
+  };
+
+  resize();
+  drawFrame();
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  window.addEventListener("pointermove", onPointerMove);
+
+  const dispose = () => {
+    observer.disconnect();
+    window.removeEventListener("pointermove", onPointerMove);
+  };
+
+  return { update, dispose };
+}
+
+function createIsometricScene(
+  canvas: HTMLCanvasElement,
+  container: HTMLDivElement,
+  options: Required<Omit<IsometricCubesProps, "className" | "variant" | "active">>,
+  onRenderError?: () => void,
+): SceneHandle | null {
+  const {
+    cellSize,
+    gap,
+    topColor,
+    leftColor,
+    rightColor,
+    amplitude,
+    speed,
+    damping,
+    idleRipples,
+    idleDelay,
+    glowColor,
+    glow,
+  } = options;
+
+  const renderer = initWebGLRenderer(canvas, true);
+  if (!renderer) return null;
+  renderer.setClearColor(topColor);
+  const scene = new THREE.Scene();
+
+  // True isometric view: camera on the (1, 1, 1) diagonal.
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+  camera.position.set(10, 10, 10);
+  camera.lookAt(0, 0, 0);
+
+  const material = new THREE.ShaderMaterial({
+    vertexShader: isoVertexShader,
+    fragmentShader: isoFragmentShader,
+    uniforms: {
+      uAmplitude: { value: amplitude },
+      uTop: { value: new THREE.Color(topColor) },
+      uLeft: { value: new THREE.Color(leftColor) },
+      uRight: { value: new THREE.Color(rightColor) },
+      uGlowColor: { value: new THREE.Color(glowColor) },
+      uGlow: { value: glow },
+    },
+  });
+
+  const sim = createIsometricSimulation({ speed, damping, idleRipples, idleDelay });
+  let geometry: THREE.InstancedBufferGeometry | null = null;
+  let heightAttribute: THREE.InstancedBufferAttribute | null = null;
+  let glowAttribute: THREE.InstancedBufferAttribute | null = null;
+  let mesh: THREE.Mesh | null = null;
+
+  const build = (count: number) => {
+    if (mesh) scene.remove(mesh);
+    geometry?.dispose();
+    sim.ensureSize(count);
+    const size = sim.size;
+
+    // Tall columns so deep troughs never expose the bottom of a cube.
+    const box = new THREE.BoxGeometry(1 - gap, 16, 1 - gap).translate(0, -8, 0);
+    geometry = new THREE.InstancedBufferGeometry();
+    geometry.index = box.index;
+    geometry.setAttribute("position", box.getAttribute("position"));
+    geometry.setAttribute("normal", box.getAttribute("normal"));
+
+    const offsets = new Float32Array(size * size * 2);
+    const half = (size - 1) / 2;
+    for (let i = 0; i < size; i++) {
+      for (let j = 0; j < size; j++) {
+        offsets[(i * size + j) * 2] = i - half;
+        offsets[(i * size + j) * 2 + 1] = j - half;
+      }
+    }
+    geometry.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 2));
+    heightAttribute = new THREE.InstancedBufferAttribute(new Float32Array(size * size), 1);
+    heightAttribute.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("aHeight", heightAttribute);
+    glowAttribute = new THREE.InstancedBufferAttribute(new Float32Array(size * size), 1);
+    glowAttribute.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("aGlow", glowAttribute);
+    geometry.instanceCount = size * size;
+
+    mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  };
+
+  const resize = () => {
+    const width = container.clientWidth;
+    const viewHeight = container.clientHeight;
+    if (!width || !viewHeight) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, viewHeight, false);
+
+    // A tile's top face spans sqrt(2) world units across the screen.
+    const scale = cellSize / Math.SQRT2;
+    camera.left = -width / 2 / scale;
+    camera.right = width / 2 / scale;
+    camera.top = viewHeight / 2 / scale;
+    camera.bottom = -viewHeight / 2 / scale;
+    camera.updateProjectionMatrix();
+
+    const needed = Math.ceil(((width + viewHeight * 2) / cellSize) * 1.1) + 4;
+    if (needed > sim.size) build(needed);
+    else sim.ensureSize(needed);
+  };
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
+
+  // Listen on window so content placed above the canvas does not block ripples.
+  const onPointerMove = (e: PointerEvent) => {
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    if (Math.abs(nx) > 1 || Math.abs(ny) > 1) {
+      sim.clearPointerTarget();
+      return;
+    }
+    pointer.set(nx, ny);
+    raycaster.setFromCamera(pointer, camera);
+    if (!raycaster.ray.intersectPlane(ground, hit)) return;
+    const half = (sim.size - 1) / 2;
+    sim.setPointerTarget(hit.x + half, hit.z + half);
+  };
+
+  const update = (delta: number) => {
+    if (!heightAttribute || !glowAttribute) return;
+    if (!sim.advance(delta)) return;
+
+    (heightAttribute.array as Float32Array).set(sim.displayHeight);
+    (glowAttribute.array as Float32Array).set(sim.glowField);
     heightAttribute.needsUpdate = true;
     glowAttribute.needsUpdate = true;
     try {
       renderer.render(scene, camera);
     } catch {
       onRenderError?.();
-      return;
     }
-    lastEnergy = wave;
-    const energy = Math.max(wave, light);
-
-    // Stop rendering once the surface has settled; the next push wakes it up.
-    if (energy < 1e-4) awake = false;
   };
 
+  resize();
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   window.addEventListener("pointermove", onPointerMove);
@@ -528,6 +839,21 @@ function IsometricCubes({
         onRenderError,
       ),
     [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow],
+    (canvas, container) =>
+      createIsometric2DScene(canvas, container, {
+        cellSize,
+        gap,
+        topColor,
+        leftColor,
+        rightColor,
+        amplitude,
+        speed,
+        damping,
+        idleRipples: idle,
+        idleDelay,
+        glowColor,
+        glow,
+      }),
   );
 
   return (
@@ -535,15 +861,9 @@ function IsometricCubes({
       ref={containerRef}
       aria-hidden
       className={cn("absolute inset-0 overflow-hidden", className)}
-      style={{
-        backgroundColor: topColor,
-        backgroundImage: webglUnavailable
-          ? `linear-gradient(135deg, ${leftColor}40 25%, transparent 25%), linear-gradient(225deg, ${rightColor}40 25%, transparent 25%), linear-gradient(45deg, ${leftColor}30 25%, transparent 25%), linear-gradient(315deg, ${rightColor}30 25%, ${topColor} 25%)`
-          : undefined,
-        backgroundSize: webglUnavailable ? "48px 48px" : undefined,
-      }}
+      style={{ backgroundColor: topColor }}
     >
-      {!webglUnavailable && <canvas ref={canvasRef} className="block h-full w-full" />}
+      <canvas key={webglUnavailable ? "canvas-2d" : "canvas-webgl"} ref={canvasRef} className="block h-full w-full" />
     </div>
   );
 }
