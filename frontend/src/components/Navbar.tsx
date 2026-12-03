@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, X, LogOut, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import useSWR from 'swr';
-import { fetcher } from '../lib/api';
+import { fetcher, api } from '../lib/api';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -14,6 +14,22 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolledDown, setScrolledDown] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    api
+      .get('/connect-team/inbox')
+      .then((res) => {
+        if (res?.success && res?.data) {
+          setUnreadCount(Number(res.data.unreadCount || 0));
+        }
+      })
+      .catch(() => {});
+  }, [user, pathname]);
 
   useEffect(() => {
     if (!isHome) {
@@ -109,6 +125,11 @@ export const Navbar: React.FC = () => {
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
                   <span>Dashboard</span>
+                  {unreadCount > 0 && (
+                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-ieee-blue text-white text-[10px] font-extrabold leading-tight">
+                      {unreadCount}
+                    </span>
+                  )}
                 </Link>
                 <button
                   onClick={() => logout()}
@@ -161,9 +182,14 @@ export const Navbar: React.FC = () => {
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2.5 text-center text-xs font-bold bg-[#e8edf5] text-ieee-blue shadow-[4px_4px_10px_#c5d0e0,-4px_-4px_10px_#ffffff] rounded-xl block border border-white/80"
+                  className="w-full py-2.5 text-center text-xs font-bold bg-[#e8edf5] text-ieee-blue shadow-[4px_4px_10px_#c5d0e0,-4px_-4px_10px_#ffffff] rounded-xl inline-flex items-center justify-center gap-2 border border-white/80"
                 >
-                  Member Dashboard
+                  <span>Member Dashboard</span>
+                  {unreadCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-ieee-blue text-white text-[10px] font-extrabold">
+                      {unreadCount} new
+                    </span>
+                  )}
                 </Link>
                 <button
                   onClick={() => {

@@ -104,7 +104,8 @@ export default function AuditLogsPage() {
               <option value="section_config">Section Config</option>
               <option value="events">Events</option>
               <option value="recruitment">Recruitment</option>
-              <option value="certificates">Certificates</option>
+              <option value="connect_team">Connect with Team</option>
+              <option value="connect_team_email">KIET Email Engine</option>
               <option value="subadmins">Sub-Admins</option>
               <option value="roles">Roles</option>
             </select>

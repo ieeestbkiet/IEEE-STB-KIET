@@ -28,7 +28,6 @@ const SECTIONS = [
   { key: 'social_posts', label: 'Social Media Posts' },
   { key: 'sponsors', label: 'Sponsors' },
   { key: 'recruitment', label: 'Recruitment & Drives' },
-  { key: 'certificates', label: 'Certificates' },
   { key: 'audit_logs', label: 'Audit Logs' },
   { key: 'subadmins', label: 'Sub-Admin Accounts' },
   { key: 'roles', label: 'Role Management' },

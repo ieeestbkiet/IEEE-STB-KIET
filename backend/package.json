@@ -28,11 +28,12 @@
     "mongoose": "^8.3.1",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^10.6.3",
     "typescript": "^5.4.5",
     "zod": "^3.22.4"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.7.2"
   }
 }
-

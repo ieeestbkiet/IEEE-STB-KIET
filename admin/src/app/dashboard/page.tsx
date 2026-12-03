@@ -15,7 +15,9 @@ import {
   Database,
   Cloud,
   DollarSign,
-  FileCheck2,
+  Megaphone,
+  Check,
+  Bell,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -33,6 +35,20 @@ export default function DashboardPage() {
     applicationsCount: 0,
   });
   const [loadingStats, setLoadingStats] = useState(true);
+  const [inboxMessages, setInboxMessages] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadInbox = async () => {
+    try {
+      const res = await api.get('/connect-team/inbox');
+      if (res.success && res.data) {
+        setInboxMessages(res.data.messages || []);
+        setUnreadCount(Number(res.data.unreadCount || 0));
+      }
+    } catch {
+      // Silently ignore if inbox endpoint is unavailable
+    }
+  };
 
   useEffect(() => {
     const loadOverview = async () => {
@@ -61,7 +77,20 @@ export default function DashboardPage() {
     };
 
     loadOverview();
-  }, []);
+    if (user) {
+      loadInbox();
+    }
+  }, [user]);
+
+  const handleMarkRead = async (id: string) => {
+    await api.post(`/connect-team/inbox/${id}/read`, {}).catch(() => {});
+    await loadInbox();
+  };
+
+  const handleAcknowledge = async (id: string) => {
+    await api.post(`/connect-team/inbox/${id}/acknowledge`, {}).catch(() => {});
+    await loadInbox();
+  };
 
   return (
     <AdminLayout>
@@ -151,6 +180,96 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Team Announcements Inbox (Visible to All Core Leads & Super Admin) */}
+        {inboxMessages.length > 0 && (
+          <div className="neu-card rounded-3xl p-6 border border-white/70 space-y-4 bg-[#e8edf5]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl neu-inset text-ieee-blue flex items-center justify-center">
+                  <Megaphone className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-800">Team Announcements Inbox</h2>
+                  <p className="text-[11px] text-slate-500">
+                    Internal updates and action items broadcast to your team
+                  </p>
+                </div>
+              </div>
+              {unreadCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-ieee-blue text-white px-3 py-1 rounded-full">
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>{unreadCount} Unread</span>
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {inboxMessages.slice(0, 6).map((msg: any) => (
+                <div
+                  key={msg._id}
+                  className={`rounded-2xl p-4 border space-y-2.5 ${
+                    msg.isRead
+                      ? 'bg-white/60 border-white/80'
+                      : 'bg-[#edf4fc] border-blue-200 shadow-sm'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <span
+                        className={`inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                          msg.priority === 'urgent'
+                            ? 'bg-red-100 text-red-700'
+                            : msg.priority === 'important'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-blue-50 text-ieee-blue'
+                        }`}
+                      >
+                        {msg.priority === 'normal' ? 'Announcement' : msg.priority}
+                      </span>
+                      <h3 className="text-xs font-extrabold text-slate-800">{msg.title}</h3>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {new Date(msg.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-relaxed whitespace-pre-line">
+                    {msg.body}
+                  </p>
+                  <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] text-slate-400">
+                      From {msg.createdByName || 'Super Admin'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {!msg.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkRead(msg._id)}
+                          className="px-2.5 py-1 rounded-lg bg-white text-[10px] font-bold text-slate-700 hover:text-ieee-blue border border-slate-200"
+                        >
+                          Mark Read
+                        </button>
+                      )}
+                      {msg.isAcknowledged ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                          <Check className="w-3 h-3" /> Acknowledged
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleAcknowledge(msg._id)}
+                          className="px-2.5 py-1 rounded-lg bg-ieee-blue text-white text-[10px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Check className="w-3 h-3" /> Acknowledge
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Quick Management Hub */}
         <div>
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-5">
@@ -214,21 +333,21 @@ export default function DashboardPage() {
               </Link>
             )}
 
-            {/* Certificates Workspace */}
-            {(isSuperAdmin || hasPermission('certificates', 'view')) && (
+            {/* Connect with Team Workspace (Super Admin) */}
+            {isSuperAdmin && (
               <Link
-                href="/certificates"
+                href="/connect-team"
                 className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-xl neu-inset text-indigo-600 flex items-center justify-center">
-                    <FileCheck2 className="w-5 h-5" />
+                    <Megaphone className="w-5 h-5" />
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800 mt-4">Certificates & Records</h3>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Connect with Team &amp; Mail</h3>
                 <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
-                  Review and manage member event certificates and verified branch participation records.
+                  Send in-app notices to members &amp; core leads or email all KIET students from ieee_stb@kiet.edu.
                 </p>
               </Link>
             )}
@@ -366,7 +485,7 @@ export default function DashboardPage() {
             </li>
             <li className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>Cloudinary CDN: Photos, flyers, and certificate PDFs uploaded securely.</span>
+              <span>Cloudinary CDN: Photos, event flyers, and visual banners uploaded securely.</span>
             </li>
             <li className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />

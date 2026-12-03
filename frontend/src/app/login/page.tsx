@@ -81,7 +81,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Member Portal Login</h1>
           <p className="text-xs text-slate-500 mt-1.5 font-medium">
-            Sign in using the email registered in your IEEE STB KIET member profile to access certificates and records
+            Sign in using the email registered in your IEEE STB KIET member profile to access team announcements, events, and membership records
           </p>
           <div className="mt-3.5 inline-block px-3.5 py-1 rounded-full bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60 text-[11px] text-ieee-blue font-bold">
             Restricted to Verified IEEE STB Members

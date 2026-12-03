@@ -18,7 +18,7 @@ import {
   History,
   LogOut,
   Radio,
-  FileCheck2,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -169,10 +169,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       show: isSuperAdmin || hasPermission('recruitment', 'view'),
     },
     {
-      label: 'Certificates',
-      href: '/certificates',
-      icon: FileCheck2,
-      show: isSuperAdmin || hasPermission('certificates', 'view'),
+      label: 'Connect with Team',
+      href: '/connect-team',
+      icon: Megaphone,
+      show: isSuperAdmin,
     },
     {
       label: 'Audit Logs',

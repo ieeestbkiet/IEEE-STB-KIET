@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   User,
-  Award,
+  Megaphone,
   Calendar,
   CheckCircle2,
   ExternalLink,
@@ -13,6 +13,8 @@ import {
   FileText,
   Clock,
   BadgeCheck,
+  Check,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
@@ -24,15 +26,27 @@ export default function MemberDashboardPage() {
   const { user, loading, logout } = useAuth();
 
   const [data, setData] = useState<{
-    certificates: any[];
     participations: any[];
     membershipRecord: any;
   }>({
-    certificates: [],
     participations: [],
     membershipRecord: null,
   });
+  const [messages, setMessages] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loadingData, setLoadingData] = useState(true);
+
+  const loadInbox = async () => {
+    try {
+      const inboxRes = await api.get('/connect-team/inbox');
+      if (inboxRes.success && inboxRes.data) {
+        setMessages(inboxRes.data.messages || []);
+        setUnreadCount(Number(inboxRes.data.unreadCount || 0));
+      }
+    } catch {
+      // Ignore transient inbox fetch issues
+    }
+  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -45,9 +59,19 @@ export default function MemberDashboardPage() {
       if (!user) return;
       setLoadingData(true);
       try {
-        const res = await api.get('/certificates/my');
-        if (res.success && res.data) {
-          setData(res.data);
+        const [res, inboxRes] = await Promise.allSettled([
+          api.get('/certificates/my'),
+          api.get('/connect-team/inbox'),
+        ]);
+        if (res.status === 'fulfilled' && res.value?.success && res.value?.data) {
+          setData({
+            participations: res.value.data.participations || [],
+            membershipRecord: res.value.data.membershipRecord || null,
+          });
+        }
+        if (inboxRes.status === 'fulfilled' && inboxRes.value?.success && inboxRes.value?.data) {
+          setMessages(inboxRes.value.data.messages || []);
+          setUnreadCount(Number(inboxRes.value.data.unreadCount || 0));
         }
       } catch (err) {
         console.error('Failed to load member records:', err);
@@ -61,6 +85,16 @@ export default function MemberDashboardPage() {
     }
   }, [user]);
 
+  const handleMarkRead = async (id: string) => {
+    await api.post(`/connect-team/inbox/${id}/read`, {}).catch(() => {});
+    await loadInbox();
+  };
+
+  const handleAcknowledge = async (id: string) => {
+    await api.post(`/connect-team/inbox/${id}/acknowledge`, {}).catch(() => {});
+    await loadInbox();
+  };
+
   if (loading || !user) {
     return (
       <div className="flex h-[70vh] items-center justify-center bg-[#e8edf5]">
@@ -72,7 +106,7 @@ export default function MemberDashboardPage() {
     );
   }
 
-  const { certificates, participations, membershipRecord } = data;
+  const { participations, membershipRecord } = data;
 
   return (
     <div className="py-12 bg-[#e8edf5] min-h-screen">
@@ -132,7 +166,7 @@ export default function MemberDashboardPage() {
             </div>
 
             <a
-              href="http://localhost:3001"
+              href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'}
               target="_blank"
               rel="noopener noreferrer"
               className="neu-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold text-white shrink-0"
@@ -201,61 +235,108 @@ export default function MemberDashboardPage() {
           </div>
         </div>
 
-        {/* 2. CERTIFICATES ISSUED */}
+        {/* 2. TEAM ANNOUNCEMENTS & INBOX */}
         <div className="relative neu-card rounded-3xl p-8 border border-white/60 space-y-6">
           <CardGlow />
-          <div className="flex items-center justify-between pb-4 border-b border-slate-300/40">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-300/40">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl neu-card-sm flex items-center justify-center text-purple-600">
-                <Award className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl neu-card-sm flex items-center justify-center text-ieee-blue">
+                <Megaphone className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-800">Your Issued Certificates</h3>
+                <h3 className="text-lg font-bold text-slate-800">Team Announcements &amp; Inbox</h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Official verifiable digital credentials issued for workshops, hackathons, and leadership
+                  Direct updates and announcements from IEEE STB KIET leadership
                 </p>
               </div>
             </div>
+            {unreadCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-white bg-ieee-blue px-3 py-1 rounded-full shadow">
+                <Bell className="w-3.5 h-3.5" />
+                <span>{unreadCount} Unread</span>
+              </span>
+            )}
           </div>
 
           {loadingData ? (
             <div className="flex justify-center p-8">
               <Loader2 className="w-6 h-6 text-ieee-blue animate-spin" />
             </div>
-          ) : certificates.length === 0 ? (
+          ) : messages.length === 0 ? (
             <EmptyState
-              icon={Award}
-              title="No Certificates Issued Yet"
-              description="Certificates from attended events, competitive hackathons, or project cohorts will be uploaded here by event coordinators."
+              icon={Megaphone}
+              title="No Announcements Yet"
+              description="Messages from branch leadership regarding meetings, events, or member updates will appear here."
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {certificates.map((cert: any) => (
+            <div className="space-y-4">
+              {messages.map((msg: any) => (
                 <div
-                  key={cert._id}
-                  className="relative neu-card-sm rounded-2xl p-6 border border-white/60 flex flex-col justify-between space-y-4 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition"
+                  key={msg._id}
+                  className={`relative rounded-2xl p-5 border transition ${
+                    msg.isRead
+                      ? 'neu-card-sm border-white/60'
+                      : 'bg-[#edf4fc] border-blue-200 shadow-[4px_4px_12px_#c4d0e0,-4px_-4px_12px_#ffffff]'
+                  }`}
                 >
-                  <CardGlow />
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-mono font-bold text-slate-600 neu-pill px-2.5 py-1 inline-block">
-                      ID: {cert.credentialId}
-                    </span>
-                    <h4 className="text-sm font-bold text-slate-800 leading-snug">{cert.title}</h4>
-                    <p className="text-[11px] text-slate-500 font-medium">
-                      Issued On: {new Date(cert.issueDate).toLocaleDateString()}
-                    </p>
-                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!msg.isRead && (
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-ieee-blue text-white">
+                            New
+                          </span>
+                        )}
+                        <span
+                          className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                            msg.priority === 'urgent'
+                              ? 'bg-red-100 text-red-700'
+                              : msg.priority === 'important'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'neu-pill text-ieee-blue'
+                          }`}
+                        >
+                          {msg.priority === 'normal' ? 'Announcement' : msg.priority}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          {new Date(msg.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <h4 className="text-base font-extrabold text-slate-800">{msg.title}</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                        {msg.body}
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-medium pt-1">
+                        Sent by {msg.createdByName || 'Super Admin'}
+                      </p>
+                    </div>
 
-                  <div className="pt-2">
-                    <a
-                      href={cert.certificateFileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="w-full py-2.5 px-4 rounded-xl text-xs font-bold neu-btn text-ieee-blue text-center block transition flex items-center justify-center gap-1.5"
-                    >
-                      <span>Download / View Certificate Document</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                      {!msg.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkRead(msg._id)}
+                          className="neu-btn px-3.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-ieee-blue transition"
+                        >
+                          Mark as Read
+                        </button>
+                      )}
+                      {msg.isAcknowledged ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
+                          <Check className="w-3.5 h-3.5" />
+                          Acknowledged
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleAcknowledge(msg._id)}
+                          className="neu-btn-primary px-3.5 py-1.5 rounded-xl text-[11px] font-bold text-white inline-flex items-center gap-1.5 transition"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Acknowledge</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
