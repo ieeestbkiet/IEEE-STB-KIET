@@ -90,11 +90,12 @@ const seedSuperAdmin = async () => {
     { name: 'Membership Lead' },
     {
       name: 'Membership Lead',
-      description: 'Manages membership drives, applications review, and member records',
+      description: 'Manages membership directory, member details, drives, and certificates',
       isSystem: true,
       permissions: {
         recruitment: { ...defaultFullPermissions },
-        members: { view: true, create: true, edit: true, delete: false, publish: true },
+        members: { ...defaultFullPermissions },
+        events: { view: true, create: false, edit: false, delete: false, publish: false },
         certificates: { view: true, create: true, edit: true, delete: false, publish: true },
       },
     },
@@ -120,14 +121,87 @@ const seedSuperAdmin = async () => {
     { name: 'Secretary & Chairperson' },
     {
       name: 'Secretary & Chairperson',
-      description: 'Manages events, activities, dignitaries, and team members',
+      description: 'Executive branch oversight for events, activities, dignitaries, sponsors, and team members',
       isSystem: true,
       permissions: {
         events: { ...defaultFullPermissions },
         activities: { ...defaultFullPermissions },
         dignitaries: { view: true, create: true, edit: true, delete: false, publish: true },
-        members: { view: true, create: true, edit: true, delete: false, publish: true },
+        members: { ...defaultFullPermissions },
+        sponsors: { view: true, create: true, edit: true, delete: false, publish: true },
         certificates: { ...defaultFullPermissions },
+        research_papers: { view: true, create: false, edit: false, delete: false, publish: false },
+        social_posts: { view: true, create: false, edit: false, delete: false, publish: false },
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // Template: Technical Advisor
+  await Role.findOneAndUpdate(
+    { name: 'Technical Advisor' },
+    {
+      name: 'Technical Advisor',
+      description: 'Guides technical events, activities, research publications, and member records',
+      isSystem: true,
+      permissions: {
+        events: { view: true, create: true, edit: true, delete: false, publish: true },
+        activities: { view: true, create: true, edit: true, delete: false, publish: true },
+        research_papers: { ...defaultFullPermissions },
+        members: { view: true, create: false, edit: false, delete: false, publish: false },
+        certificates: { view: true, create: true, edit: false, delete: false, publish: true },
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // Template: Treasurer
+  await Role.findOneAndUpdate(
+    { name: 'Treasurer' },
+    {
+      name: 'Treasurer',
+      description: 'Manages branch sponsors, funding partnerships, and views event & member records',
+      isSystem: true,
+      permissions: {
+        sponsors: { ...defaultFullPermissions },
+        events: { view: true, create: false, edit: true, delete: false, publish: false },
+        members: { view: true, create: false, edit: false, delete: false, publish: false },
+        certificates: { view: true, create: false, edit: false, delete: false, publish: false },
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // Template: Management Head
+  await Role.findOneAndUpdate(
+    { name: 'Management Head' },
+    {
+      name: 'Management Head',
+      description: 'Manages event operations, activities, sponsor coordination, and member view',
+      isSystem: true,
+      permissions: {
+        events: { ...defaultFullPermissions },
+        activities: { ...defaultFullPermissions },
+        sponsors: { view: true, create: true, edit: true, delete: false, publish: true },
+        certificates: { view: true, create: true, edit: true, delete: false, publish: true },
+        members: { view: true, create: false, edit: false, delete: false, publish: false },
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // Template: Graphics Head
+  await Role.findOneAndUpdate(
+    { name: 'Graphics Head' },
+    {
+      name: 'Graphics Head',
+      description: 'Manages visual banners, social posts, event creatives, and views member directory',
+      isSystem: true,
+      permissions: {
+        social_posts: { ...defaultFullPermissions },
+        events: { view: true, create: true, edit: true, delete: false, publish: true },
+        site_content: { view: true, create: false, edit: true, delete: false, publish: true },
+        members: { view: true, create: false, edit: false, delete: false, publish: false },
       },
     },
     { upsert: true, new: true }

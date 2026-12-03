@@ -55,14 +55,25 @@ export const authenticate = async (
       const auth = getAuth();
       const decodedToken = await auth.verifyIdToken(token);
 
-      // Find user in MongoDB and populate role
+      // Find user in MongoDB by firebaseUid first, then fallback by verified email (binds pre-provisioned sub-admins on first Google/Firebase login)
       user = await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId');
+
+      if (!user && decodedToken.email) {
+        user = await User.findOne({ email: decodedToken.email.toLowerCase().trim() }).populate('roleId');
+        if (user) {
+          user.firebaseUid = decodedToken.uid;
+          if (!user.name && decodedToken.name) {
+            user.name = decodedToken.name;
+          }
+          await user.save();
+        }
+      }
 
       if (!user) {
         // User authenticated with Firebase but not yet synced to Mongo
         user = await User.create({
           firebaseUid: decodedToken.uid,
-          email: decodedToken.email || '',
+          email: (decodedToken.email || '').toLowerCase().trim(),
           name: decodedToken.name || decodedToken.email?.split('@')[0] || 'User',
           isSuperAdmin: false,
           isActive: true,
@@ -113,7 +124,11 @@ export const optionalAuth = async (
     const token = authHeader.split('Bearer ')[1].trim();
     const auth = getAuth();
     const decodedToken = await auth.verifyIdToken(token);
-    const user = await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId');
+    const user =
+      (await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId')) ||
+      (decodedToken.email
+        ? await User.findOne({ email: decodedToken.email.toLowerCase().trim() }).populate('roleId')
+        : null);
 
     if (user && user.isActive) {
       req.user = {

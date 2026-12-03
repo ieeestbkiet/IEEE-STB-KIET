@@ -373,32 +373,52 @@ export default function MembersPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-300/40 flex items-center justify-between text-[11px] text-slate-500 font-medium">
-                      <span>Dept: {m.department || 'ECE'}</span>
-                      <span className={m.isActive ? 'text-emerald-600 font-bold' : 'text-slate-400'}>
-                        {m.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                    <div className="mt-4 pt-3 border-t border-slate-300/40 space-y-1.5 text-[11px] text-slate-500 font-medium">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Dept: {m.department || 'ECE'}</span>
+                        <span className={m.isActive ? 'text-emerald-600 font-bold' : 'text-slate-400'}>
+                          {m.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      {(m.email || m.membershipId) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+                          {m.email && (
+                            <span className="truncate max-w-[180px]" title={m.email}>
+                              {m.email}
+                            </span>
+                          )}
+                          {m.membershipId && (
+                            <span className="font-mono font-bold text-ieee-blue bg-white/60 px-2 py-0.5 rounded-md">
+                              ID: {m.membershipId}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-300/40 flex items-center justify-end gap-2.5">
-                    <button
-                      onClick={() => openEditModal(m)}
-                      className="neu-btn px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:text-ieee-blue rounded-xl transition flex items-center gap-1.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
-                    {(isSuperAdmin || hasPermission('members', 'delete')) && (
-                      <button
-                        onClick={() => handleDelete(m._id, m.name)}
-                        className="neu-btn p-2 text-slate-400 hover:text-red-600 rounded-xl transition"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  {(isSuperAdmin || hasPermission('members', 'edit') || hasPermission('members', 'delete')) && (
+                    <div className="mt-5 pt-3 border-t border-slate-300/40 flex items-center justify-end gap-2.5">
+                      {(isSuperAdmin || hasPermission('members', 'edit')) && (
+                        <button
+                          onClick={() => openEditModal(m)}
+                          className="neu-btn px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:text-ieee-blue rounded-xl transition flex items-center gap-1.5"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                      )}
+                      {(isSuperAdmin || hasPermission('members', 'delete')) && (
+                        <button
+                          onClick={() => handleDelete(m._id, m.name)}
+                          className="neu-btn p-2 text-slate-400 hover:text-red-600 rounded-xl transition"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

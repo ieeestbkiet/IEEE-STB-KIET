@@ -71,6 +71,8 @@ export const getMe = async (req: AuthenticatedRequest, res: Response) => {
         department: user.department || memberDoc?.department,
         membershipId: user.membershipId || memberDoc?.membershipId || membershipRecord?.membershipId,
         isSuperAdmin: user.isSuperAdmin,
+        isActive: user.isActive,
+        roleId: user.roleId || null,
         isCoreMember,
         designation,
         tier,
@@ -146,7 +148,8 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
       });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser && existingUser.roleId) {
       return res.status(400).json({
         success: false,
@@ -187,8 +190,13 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
       }
     }
 
-    let user = await User.findOne({ firebaseUid: firebaseUser.uid });
+    let user = await User.findOne({
+      $or: [{ firebaseUid: firebaseUser.uid }, { email: normalizedEmail }],
+    });
     if (user) {
+      if (!firebaseUser.uid.startsWith('subadmin-')) {
+        user.firebaseUid = firebaseUser.uid;
+      }
       user.name = name;
       user.roleId = role._id as any;
       user.isActive = true;
@@ -196,7 +204,7 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
     } else {
       user = await User.create({
         firebaseUid: firebaseUser.uid,
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         name,
         roleId: role._id,
         isSuperAdmin: false,

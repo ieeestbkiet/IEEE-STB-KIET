@@ -14,6 +14,8 @@ import {
   XCircle,
   Database,
   Cloud,
+  DollarSign,
+  FileCheck2,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -155,6 +157,82 @@ export default function DashboardPage() {
             Quick Navigation & Workspaces
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Members & Team Workspace */}
+            {(isSuperAdmin || hasPermission('members', 'view')) && (
+              <Link
+                href="/members"
+                className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl neu-inset text-emerald-600 flex items-center justify-center">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition" />
+                </div>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Members & Core Team</h3>
+                <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
+                  View and manage branch member details, IEEE membership IDs, departments, and core team directory.
+                </p>
+              </Link>
+            )}
+
+            {/* Events Workspace */}
+            {(isSuperAdmin || hasPermission('events', 'view')) && (
+              <Link
+                href="/events"
+                className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl neu-inset text-ieee-blue flex items-center justify-center">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-ieee-blue group-hover:translate-x-1 transition" />
+                </div>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Events & Workshops</h3>
+                <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
+                  Coordinate branch hackathons, workshops, banners, speakers, and upcoming event schedules.
+                </p>
+              </Link>
+            )}
+
+            {/* Sponsors Workspace */}
+            {(isSuperAdmin || hasPermission('sponsors', 'view')) && (
+              <Link
+                href="/sponsors"
+                className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl neu-inset text-emerald-700 flex items-center justify-center">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 group-hover:translate-x-1 transition" />
+                </div>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Sponsors & Partners</h3>
+                <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
+                  Manage branch sponsors, partnership logos, website links, and funding tiers.
+                </p>
+              </Link>
+            )}
+
+            {/* Certificates Workspace */}
+            {(isSuperAdmin || hasPermission('certificates', 'view')) && (
+              <Link
+                href="/certificates"
+                className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl neu-inset text-indigo-600 flex items-center justify-center">
+                    <FileCheck2 className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition" />
+                </div>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Certificates & Records</h3>
+                <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
+                  Review and manage member event certificates and verified branch participation records.
+                </p>
+              </Link>
+            )}
+
             {/* Membership Lead Workspace */}
             {(isSuperAdmin || hasPermission('recruitment', 'view')) && (
               <Link

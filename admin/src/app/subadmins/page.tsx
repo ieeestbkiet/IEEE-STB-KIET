@@ -61,8 +61,9 @@ export default function SubAdminsPage() {
       }
       if (rolesRes.success && rolesRes.data) {
         setRoles(rolesRes.data);
-        if (rolesRes.data.length > 0) {
-          setSelectedRoleId(rolesRes.data[0]._id);
+        const defaultRole = rolesRes.data.find((r: RoleData) => r.name !== 'Super Admin');
+        if (defaultRole) {
+          setSelectedRoleId(defaultRole._id);
         }
       }
     } catch (err: any) {
@@ -103,6 +104,15 @@ export default function SubAdminsPage() {
       alert(err.message || 'Failed to provision sub-admin');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, roleId: string) => {
+    try {
+      await api.put(`/auth/subadmins/${userId}`, { roleId });
+      await fetchData();
+    } catch (err: any) {
+      alert(err.message || 'Failed to update sub-admin role');
     }
   };
 
@@ -206,6 +216,23 @@ export default function SubAdminsPage() {
                         <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-bold">
                           <Shield className="w-3 h-3 text-amber-600" /> Super Admin
                         </span>
+                      ) : isSuperAdmin ? (
+                        <select
+                          value={admin.roleId?._id || ''}
+                          onChange={(e) => handleRoleChange(admin._id, e.target.value)}
+                          className="border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-ieee-blue bg-blue-50/60 focus:outline-none focus:ring-1 focus:ring-ieee-blue"
+                        >
+                          <option value="" disabled>
+                            Select Role...
+                          </option>
+                          {roles
+                            .filter((r) => r.name !== 'Super Admin')
+                            .map((r) => (
+                              <option key={r._id} value={r._id}>
+                                {r.name}
+                              </option>
+                            ))}
+                        </select>
                       ) : admin.roleId ? (
                         <span className="inline-flex items-center gap-1 bg-blue-50 text-ieee-blue border border-blue-200 px-2 py-0.5 rounded text-[11px] font-semibold">
                           <Shield className="w-3 h-3" /> {admin.roleId.name}
