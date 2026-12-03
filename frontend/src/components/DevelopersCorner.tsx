@@ -16,6 +16,24 @@ export interface DevProfile {
   portfolioUrl?: string;
 }
 
+/**
+ * Immutable canonical developer credit shown in the site footer; cannot be edited or removed from Admin.
+ */
+export const LOCKED_DEVELOPER_PROFILES: DevProfile[] = [
+  {
+    _id: '6aea3004a2897c779c80f9aa',
+    name: 'Ankit Singh Tomar',
+    role: 'Full-Stack Developer',
+    photoUrl:
+      'https://res.cloudinary.com/v1ap4ymi/image/upload/v1793732302/ieee-stb/developers/lnnq5shlgwsb9gzwx54e.png',
+    story:
+      'Most college websites go stale the day the developer graduates. I wanted this one to outlive me.So built it in such a way that even I will no-loger part of the branch yet my juniors can manage and keep running the Branch. Because great branches deserve great tools.',
+    githubUrl: 'https://github.com/TomHacker69',
+    linkedinUrl: 'https://www.linkedin.com/in/-ankitomar/',
+    portfolioUrl: '',
+  },
+];
+
 interface DevelopersCornerCardProps {
   profiles: DevProfile[];
   title?: string;

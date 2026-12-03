@@ -3,6 +3,8 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { SectionConfig } from '../models/SectionConfig';
 import { logAudit } from '../utils/auditLogger';
 
+const LOCKED_SECTION_KEY = 'developers_corner';
+
 export const listSections = async (req: Request, res: Response) => {
   try {
     const { page } = req.query;
@@ -10,7 +12,15 @@ export const listSections = async (req: Request, res: Response) => {
     if (page) filter.page = page;
 
     const sections = await SectionConfig.find(filter).sort({ orderIndex: 1 });
-    return res.status(200).json({ success: true, data: sections });
+    const normalized = sections.map((sec) => {
+      if (sec.sectionKey === LOCKED_SECTION_KEY && !sec.isVisible) {
+        const obj = sec.toObject();
+        obj.isVisible = true;
+        return obj;
+      }
+      return sec;
+    });
+    return res.status(200).json({ success: true, data: normalized });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -22,6 +32,13 @@ export const createSection = async (req: AuthenticatedRequest, res: Response) =>
 
     if (!sectionKey) {
       return res.status(400).json({ success: false, message: 'sectionKey is required' });
+    }
+
+    if (sectionKey === LOCKED_SECTION_KEY) {
+      return res.status(403).json({
+        success: false,
+        message: 'Developers Corner section is permanently locked and cannot be modified.',
+      });
     }
 
     const existing = await SectionConfig.findOne({ sectionKey });
@@ -58,6 +75,13 @@ export const updateSection = async (req: AuthenticatedRequest, res: Response) =>
       return res.status(404).json({ success: false, message: 'Section config not found' });
     }
 
+    if (section.sectionKey === LOCKED_SECTION_KEY) {
+      return res.status(403).json({
+        success: false,
+        message: 'Developers Corner section is permanently locked and cannot be edited or hidden.',
+      });
+    }
+
     if (title !== undefined) section.title = title;
     if (subtitle !== undefined) section.subtitle = subtitle;
     if (orderIndex !== undefined) section.orderIndex = orderIndex;
@@ -88,9 +112,12 @@ export const reorderSections = async (req: AuthenticatedRequest, res: Response) 
       return res.status(400).json({ success: false, message: 'Items array is required' });
     }
 
-    const operations = items.map((item) =>
-      SectionConfig.findByIdAndUpdate(item.id, { orderIndex: item.orderIndex })
-    );
+    const lockedSection = await SectionConfig.findOne({ sectionKey: LOCKED_SECTION_KEY });
+    const lockedId = lockedSection ? String(lockedSection._id) : null;
+
+    const operations = items
+      .filter((item) => String(item.id) !== lockedId)
+      .map((item) => SectionConfig.findByIdAndUpdate(item.id, { orderIndex: item.orderIndex }));
 
     await Promise.all(operations);
     await logAudit(req, 'UPDATE', 'section_config', 'batch-reorder', { count: items.length });

@@ -6,7 +6,7 @@ import useSWR from 'swr';
 import { motion, useReducedMotion } from 'motion/react';
 import { Mail, MapPin, ExternalLink, Code2, Linkedin, Instagram } from 'lucide-react';
 import { fetcher } from '../lib/api';
-import { DevelopersCornerCard } from './DevelopersCorner';
+import { DevelopersCornerCard, LOCKED_DEVELOPER_PROFILES } from './DevelopersCorner';
 import { CardGlow } from './CardGlow';
 import { BackgroundCubesGrid } from './ui/background-cubes-grid';
 
@@ -46,8 +46,6 @@ const BranchContactRows: React.FC<{ address?: string; email?: string; compact?: 
 
 export const Footer: React.FC = () => {
   const { data: contentData } = useSWR('/content', fetcher);
-  const { data: devData } = useSWR('/dev-corner', fetcher);
-  const { data: sectionsData } = useSWR('/sections', fetcher);
 
   const dict = contentData?.dictionary || {};
   const footerContent = dict.footer || {};
@@ -77,11 +75,6 @@ export const Footer: React.FC = () => {
       Icon: Instagram,
     },
   ].filter((item) => Boolean(item.href));
-
-  const devProfiles = devData?.data || [];
-  const devSection = sectionsData?.data?.find((s: any) => s.sectionKey === 'developers_corner');
-  const isDevCornerVisible = devSection ? devSection.isVisible : true;
-  const showDevCornerCard = isDevCornerVisible && devProfiles.length > 0;
 
   const footerRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -248,7 +241,7 @@ export const Footer: React.FC = () => {
                 ))}
               </div>
             )}
-            {showDevCornerCard && <BranchContactRows address={address} email={email} compact />}
+            <BranchContactRows address={address} email={email} compact />
           </div>
 
           {/* Quick Links */}
@@ -317,25 +310,8 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Developers Corner Card (or Contact Details Fallback) */}
-          {showDevCornerCard ? (
-            <DevelopersCornerCard
-              profiles={devProfiles}
-              title={devSection?.title || 'Developers Corner'}
-            />
-          ) : (address || email) ? (
-            <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 space-y-3">
-              <CardGlow />
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider text-ieee-blue">Branch Contact</h4>
-              <BranchContactRows address={address} email={email} />
-            </div>
-          ) : (
-            <div className="relative p-6 rounded-3xl bg-[#e8edf5] shadow-[6px_6px_14px_#c5d0e0,-6px_-6px_14px_#ffffff] border border-white/80 flex flex-col justify-center items-center text-center">
-              <CardGlow />
-              <span className="text-xs text-slate-500 font-medium">IEEE Student Branch KIET</span>
-              <span className="text-[11px] text-slate-400 mt-1">Advancing Technology for Humanity</span>
-            </div>
-          )}
+          {/* Locked Developers Corner Card (Immutable) */}
+          <DevelopersCornerCard profiles={LOCKED_DEVELOPER_PROFILES} title="Developers Corner" />
         </div>
 
         {/* Bottom Bar, Contact Us & Developers Credit */}

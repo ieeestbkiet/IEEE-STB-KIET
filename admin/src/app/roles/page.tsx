@@ -29,7 +29,6 @@ const SECTIONS = [
   { key: 'sponsors', label: 'Sponsors' },
   { key: 'recruitment', label: 'Recruitment & Drives' },
   { key: 'certificates', label: 'Certificates' },
-  { key: 'dev_corner', label: 'Developers Corner' },
   { key: 'audit_logs', label: 'Audit Logs' },
   { key: 'subadmins', label: 'Sub-Admin Accounts' },
   { key: 'roles', label: 'Role Management' },

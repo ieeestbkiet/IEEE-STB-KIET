@@ -37,7 +37,6 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 5 },
   { sectionKey: 'recruitment', title: 'Join Our Branch', subtitle: 'IEEE Student Branch Recruitment & Membership', orderIndex: 6 },
   { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 7 },
-  { sectionKey: 'developers_corner', title: 'Developers Corner', subtitle: 'The Minds Behind This Platform', orderIndex: 8 },
 ];
 
 export default function SectionConfigPage() {
@@ -53,7 +52,7 @@ export default function SectionConfigPage() {
     try {
       const res = await api.get('/sections');
       if (res.success && res.data) {
-        setSections(res.data);
+        setSections(res.data.filter((s: SectionConfigItem) => s.sectionKey !== 'developers_corner'));
       }
     } catch (err: any) {
       console.error('Failed to load section config:', err);

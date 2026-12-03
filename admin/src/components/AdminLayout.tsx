@@ -15,7 +15,6 @@ import {
   Share2,
   DollarSign,
   UserPlus,
-  Code2,
   History,
   LogOut,
   Radio,
@@ -151,12 +150,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       href: '/certificates',
       icon: FileCheck2,
       show: isSuperAdmin || hasPermission('certificates', 'view'),
-    },
-    {
-      label: 'Developers Corner',
-      href: '/dev-corner',
-      icon: Code2,
-      show: isSuperAdmin || hasPermission('dev_corner', 'view'),
     },
     {
       label: 'Audit Logs',
