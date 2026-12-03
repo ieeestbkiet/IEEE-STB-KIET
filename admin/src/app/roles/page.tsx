@@ -27,7 +27,7 @@ const SECTIONS = [
   { key: 'research_papers', label: 'Research Papers' },
   { key: 'social_posts', label: 'Social Media Posts' },
   { key: 'sponsors', label: 'Sponsors' },
-  { key: 'recruitment', label: 'Recruitment & Drives' },
+  { key: 'recruitment', label: 'Forms & Registrations' },
   { key: 'audit_logs', label: 'Audit Logs' },
   { key: 'subadmins', label: 'Sub-Admin Accounts' },
   { key: 'roles', label: 'Role Management' },

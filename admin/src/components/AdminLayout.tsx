@@ -14,11 +14,11 @@ import {
   BookOpen,
   Share2,
   DollarSign,
-  UserPlus,
   History,
   LogOut,
   Radio,
   Megaphone,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -163,9 +163,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       show: isSuperAdmin || hasPermission('sponsors', 'view'),
     },
     {
-      label: 'Recruitment & Drives',
-      href: '/recruitment',
-      icon: UserPlus,
+      label: 'Forms & Registrations',
+      href: '/forms',
+      icon: ClipboardList,
       show: isSuperAdmin || hasPermission('recruitment', 'view'),
     },
     {

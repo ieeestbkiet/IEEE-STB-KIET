@@ -23,6 +23,7 @@ import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
 import { CardGlow } from '../components/CardGlow';
 import { DisintegratingEventsGallery } from '../components/DisintegratingEventsGallery';
+import { ActiveFormsSection } from '../components/ActiveFormsSection';
 
 const DEFAULT_HERO_PHOTO =
   'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
@@ -464,7 +465,12 @@ export default function HomePage() {
       )}
 
       {/* ===================================================================== */}
-      {/* 7. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
+      {/* 7. ACTIVE CUSTOM FORMS (Only visible on site when a form is active)   */}
+      {/* ===================================================================== */}
+      <ActiveFormsSection embedded />
+
+      {/* ===================================================================== */}
+      {/* 8. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
       {/* ===================================================================== */}
       {isSectionVisible('dignitaries') && dignitaries.length > 0 && (
         <section id="dignitaries" className="scroll-mt-20 py-20">

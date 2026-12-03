@@ -29,6 +29,7 @@ import certificatesRoutes from './routes/certificates.routes';
 import devCornerRoutes from './routes/devCorner.routes';
 import auditRoutes from './routes/audit.routes';
 import connectTeamRoutes from './routes/connectTeam.routes';
+import formsRoutes from './routes/forms.routes';
 import uploadRoutes from './routes/upload.routes';
 
 const app = express();
@@ -128,6 +129,7 @@ app.use('/api/certificates', certificatesRoutes);
 app.use('/api/dev-corner', devCornerRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/connect-team', connectTeamRoutes);
+app.use('/api/forms', formsRoutes);
 app.use('/api/upload', uploadRoutes);
 
 // Global Error Handler

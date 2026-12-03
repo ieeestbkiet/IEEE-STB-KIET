@@ -35,7 +35,7 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'team', title: 'Our Branch Team', subtitle: 'Executive Core Leads & Active Members', orderIndex: 3 },
   { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 4 },
   { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 5 },
-  { sectionKey: 'recruitment', title: 'Join Our Branch', subtitle: 'IEEE Student Branch Recruitment & Membership', orderIndex: 6 },
+  { sectionKey: 'recruitment', title: 'Forms & Registrations', subtitle: 'Only visible when an active form is enabled', orderIndex: 6 },
   { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 7 },
 ];
 

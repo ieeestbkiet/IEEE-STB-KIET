@@ -7,7 +7,7 @@ import {
   Users,
   BookOpen,
   Share2,
-  UserPlus,
+  ClipboardList,
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
@@ -53,12 +53,12 @@ export default function DashboardPage() {
   useEffect(() => {
     const loadOverview = async () => {
       try {
-        const [eventsRes, membersRes, papersRes, socialRes, driveRes] = await Promise.allSettled([
+        const [eventsRes, membersRes, papersRes, socialRes, formsRes] = await Promise.allSettled([
           api.get('/events'),
           api.get('/members'),
           api.get('/research'),
           api.get('/social'),
-          api.get('/recruitment/drive'),
+          api.get('/forms/active'),
         ]);
 
         setStats({
@@ -66,8 +66,9 @@ export default function DashboardPage() {
           membersCount: membersRes.status === 'fulfilled' && membersRes.value.data ? membersRes.value.data.length : 0,
           papersCount: papersRes.status === 'fulfilled' && papersRes.value.data ? papersRes.value.data.length : 0,
           socialCount: socialRes.status === 'fulfilled' && socialRes.value.data ? socialRes.value.data.length : 0,
-          driveOpen: driveRes.status === 'fulfilled' && driveRes.value ? Boolean(driveRes.value.isOpen) : false,
-          applicationsCount: 0,
+          driveOpen: formsRes.status === 'fulfilled' && formsRes.value ? Boolean(formsRes.value.isActive) : false,
+          applicationsCount:
+            formsRes.status === 'fulfilled' && formsRes.value?.data ? formsRes.value.data.length : 0,
         });
       } catch (err) {
         console.error('Error fetching dashboard overview:', err);
@@ -154,27 +155,27 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Recruitment Drive Status */}
+            {/* Active Public Forms Status */}
             <div className="neu-card rounded-2xl p-6 border border-white/60 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Recruitment Drive</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Public Forms</p>
                 <div className="flex items-center gap-1.5 mt-2">
                   {stats.driveOpen ? (
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 neu-pill px-3 py-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> OPEN
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {stats.applicationsCount} LIVE
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 neu-pill px-3 py-1">
-                      <XCircle className="w-3.5 h-3.5 text-slate-500" /> CLOSED
+                      <XCircle className="w-3.5 h-3.5 text-slate-500" /> HIDDEN
                     </span>
                   )}
                 </div>
                 <span className="text-[11px] text-slate-400 font-medium mt-1 block">
-                  {stats.driveOpen ? 'Accepting applications' : 'Drive stopped'}
+                  {stats.driveOpen ? 'Visible on Home page' : 'No form active'}
                 </span>
               </div>
               <div className="w-14 h-14 rounded-2xl neu-inset text-amber-600 flex items-center justify-center">
-                <UserPlus className="w-6 h-6" />
+                <ClipboardList className="w-6 h-6" />
               </div>
             </div>
           </div>
@@ -352,21 +353,21 @@ export default function DashboardPage() {
               </Link>
             )}
 
-            {/* Membership Lead Workspace */}
+            {/* Custom Forms & Registrations Workspace */}
             {(isSuperAdmin || hasPermission('recruitment', 'view')) && (
               <Link
-                href="/recruitment"
+                href="/forms"
                 className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-xl neu-inset text-ieee-blue flex items-center justify-center">
-                    <UserPlus className="w-5 h-5" />
+                    <ClipboardList className="w-5 h-5" />
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-ieee-blue group-hover:translate-x-1 transition" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800 mt-4">Membership Drive Workspace</h3>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Forms &amp; Registrations</h3>
                 <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
-                  Start or stop recruitment, review applicant profiles, approve members, and issue membership records.
+                  Create custom recruitment or event forms, collect responses, filter data, and export CSV.
                 </p>
               </Link>
             )}
