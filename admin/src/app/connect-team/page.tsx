@@ -105,6 +105,7 @@ export default function ConnectTeamPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [memberSearch, setMemberSearch] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedReceiptsId, setExpandedReceiptsId] = useState<string | null>(null);
 
   // Tab 2: Email Engine Composer
@@ -119,8 +120,8 @@ export default function ConnectTeamPage() {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [confirmChecked, setConfirmChecked] = useState(false);
 
-  const loadAll = async () => {
-    setLoading(true);
+  const loadAll = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [msgRes, emailRes] = await Promise.all([
         api.get('/connect-team/messages'),
@@ -219,7 +220,7 @@ export default function ConnectTeamPage() {
       setMsgBody('');
       setSelectedIds([]);
       setFeedback({ type: 'ok', text: `In-app announcement sent to ${targetCount} recipient(s).` });
-      await loadAll();
+      await loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Failed to send in-app message.' });
     } finally {
@@ -228,12 +229,17 @@ export default function ConnectTeamPage() {
   };
 
   const handleDeleteMsg = async (id: string) => {
+    if (deletingId) return;
     if (!confirm('Remove this announcement from member inboxes?')) return;
+    setDeletingId(id);
     try {
       await api.delete(`/connect-team/messages/${id}`);
-      await loadAll();
+      setMessages((prev) => prev.filter((item) => item._id !== id));
+      await loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Failed to delete message.' });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -257,7 +263,7 @@ export default function ConnectTeamPage() {
         window.open(res.data.gmailComposeUrl, '_blank', 'noopener,noreferrer');
       }
       setFeedback({ type: 'ok', text: res.message || 'Test preview handled safely.' });
-      await loadAll();
+      await loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Test preview failed.' });
     } finally {
@@ -289,7 +295,7 @@ export default function ConnectTeamPage() {
         type: 'ok',
         text: `Opened Gmail composer prefilled for ${resolvedEmailSummary}. Send directly when signed into ${senderEmail}.`,
       });
-      await loadAll();
+      await loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Could not build Gmail draft.' });
     } finally {
@@ -314,7 +320,7 @@ export default function ConnectTeamPage() {
       setConfirmModalOpen(false);
       setConfirmChecked(false);
       setFeedback({ type: 'ok', text: res.message || 'Email broadcast dispatched.' });
-      await loadAll();
+      await loadAll(true);
     } catch (err: any) {
       setConfirmModalOpen(false);
       setFeedback({
@@ -629,11 +635,16 @@ export default function ConnectTeamPage() {
 
                       <button
                         type="button"
+                        disabled={deletingId === m._id}
                         onClick={() => handleDeleteMsg(m._id)}
-                        className="neu-btn p-2 rounded-xl text-slate-400 hover:text-red-600 transition shrink-0"
+                        className="neu-btn p-2 rounded-xl text-slate-400 hover:text-red-600 transition shrink-0 disabled:opacity-40"
                         title="Delete message"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        {deletingId === m._id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     </div>
 
