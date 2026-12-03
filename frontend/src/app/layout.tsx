@@ -7,6 +7,9 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'IEEE Student Branch — KIET Group of Institutions',
   description: 'Official portfolio and management portal for the IEEE Student Branch',
+  icons: {
+    icon: '/logo.jpg',
+  },
 };
 
 export default function RootLayout({

@@ -78,14 +78,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     // Check if dev session is active
     if (typeof window !== 'undefined' && localStorage.getItem('dev_admin_token')) {
-      fetchProfile().finally(() => setLoading(false));
+      fetchProfile()
+        .catch(() => {})
+        .finally(() => setLoading(false));
       return;
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setFbUser(currentUser);
       if (currentUser) {
-        await fetchProfile();
+        try {
+          await fetchProfile();
+        } catch {
+          // Handled safely via setUser(null) inside fetchProfile
+        }
       } else {
         setUser(null);
       }

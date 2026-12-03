@@ -508,7 +508,7 @@ export default function HomePage() {
                           />
                         ) : (
                           <div className="w-full h-full rounded-xl bg-[#e8edf5] text-ieee-blue font-black flex items-center justify-center text-4xl">
-                            {dig.name.charAt(0)}
+                            {(dig.name || 'D').charAt(0)}
                           </div>
                         )}
                       </div>

@@ -93,7 +93,7 @@ export const CoreLeadCard: React.FC<{ member: any; index: number }> = ({ member,
         ) : (
           <div className={`w-full h-full ${theme.bg} flex flex-col items-center justify-center text-white/50`}>
             <div className="w-24 h-24 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-3xl font-black text-white/80 border border-white/20">
-              {member.name.charAt(0)}
+              {(member.name || 'M').charAt(0)}
             </div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-white/60 mt-2 font-semibold">
               IEEE Lead

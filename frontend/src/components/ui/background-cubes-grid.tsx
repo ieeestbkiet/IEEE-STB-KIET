@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -46,6 +46,8 @@ export type IsometricCubesProps = {
   glowColor?: string;
   /** Glow strength. Use 0 to turn it off. */
   glow?: number;
+  /** Pause/resume animation loop without recreating WebGL context. */
+  active?: boolean;
 };
 
 const isoVertexShader = `
@@ -100,11 +102,93 @@ const isoFragmentShader = `
   }
 `;
 
+type SceneHandle = {
+  update: (delta: number) => void;
+  dispose: () => void;
+};
+
+function initWebGLRenderer(canvas: HTMLCanvasElement, antialias = true): THREE.WebGLRenderer | null {
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias });
+    if (!renderer.getContext()) {
+      renderer.dispose();
+      return null;
+    }
+    return renderer;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Shared lifecycle hook handling WebGL initialization, context loss fallback, and animation pausing.
+ */
+function useCubesScene(
+  active: boolean,
+  factory: (
+    canvas: HTMLCanvasElement,
+    container: HTMLDivElement,
+    onRenderError: () => void,
+  ) => SceneHandle | null,
+  deps: readonly unknown[],
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const updateRef = useRef<((delta: number) => void) | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const factoryRef = useRef(factory);
+  factoryRef.current = factory;
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (webglUnavailable || !canvas || !container) return;
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      updateRef.current = null;
+      setWebglUnavailable(true);
+    };
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+
+    let handle: SceneHandle | null = null;
+    try {
+      handle = factoryRef.current(canvas, container, () => setWebglUnavailable(true));
+    } catch {
+      handle = null;
+    }
+
+    if (!handle) {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      setWebglUnavailable(true);
+      return;
+    }
+
+    updateRef.current = handle.update;
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      updateRef.current = null;
+      handle?.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webglUnavailable, ...deps]);
+
+  useAnimationFrame((_, delta) => {
+    if (!activeRef.current || webglUnavailable) return;
+    updateRef.current?.(Math.min(delta / 1000, 0.1));
+  });
+
+  return { containerRef, canvasRef, webglUnavailable };
+}
+
 function createIsometricScene(
   canvas: HTMLCanvasElement,
   container: HTMLDivElement,
-  options: Required<Omit<IsometricCubesProps, "className" | "variant">>,
-) {
+  options: Required<Omit<IsometricCubesProps, "className" | "variant" | "active">>,
+  onRenderError?: () => void,
+): SceneHandle | null {
   const {
     cellSize,
     gap,
@@ -132,7 +216,8 @@ function createIsometricScene(
   const SETTLE_RAMP = 0.8;
   const FLAT = 0.004;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = initWebGLRenderer(canvas, true);
+  if (!renderer) return null;
   renderer.setClearColor(topColor);
   const scene = new THREE.Scene();
 
@@ -374,7 +459,12 @@ function createIsometricScene(
     }
     heightAttribute.needsUpdate = true;
     glowAttribute.needsUpdate = true;
-    renderer.render(scene, camera);
+    try {
+      renderer.render(scene, camera);
+    } catch {
+      onRenderError?.();
+      return;
+    }
     lastEnergy = wave;
     const energy = Math.max(wave, light);
 
@@ -411,48 +501,49 @@ function IsometricCubes({
   idleDelay = 1.5,
   glowColor = "#a8a29e",
   glow = 0.5,
+  active = true,
 }: IsometricCubesProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const updateRef = useRef<((delta: number) => void) | null>(null);
   const reduceMotion = useReducedMotion();
   const idle = idleRipples && !reduceMotion;
-
-  useEffect(() => {
-    if (!canvasRef.current || !containerRef.current) return;
-    const { update, dispose } = createIsometricScene(canvasRef.current, containerRef.current, {
-      cellSize,
-      gap,
-      topColor,
-      leftColor,
-      rightColor,
-      amplitude,
-      speed,
-      damping,
-      idleRipples: idle,
-      idleDelay,
-      glowColor,
-      glow,
-    });
-    updateRef.current = update;
-    return () => {
-      updateRef.current = null;
-      dispose();
-    };
-  }, [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow]);
-
-  useAnimationFrame((_, delta) => {
-    updateRef.current?.(Math.min(delta / 1000, 0.1));
-  });
+  const { containerRef, canvasRef, webglUnavailable } = useCubesScene(
+    active,
+    (canvas, container, onRenderError) =>
+      createIsometricScene(
+        canvas,
+        container,
+        {
+          cellSize,
+          gap,
+          topColor,
+          leftColor,
+          rightColor,
+          amplitude,
+          speed,
+          damping,
+          idleRipples: idle,
+          idleDelay,
+          glowColor,
+          glow,
+        },
+        onRenderError,
+      ),
+    [cellSize, gap, topColor, leftColor, rightColor, amplitude, speed, damping, idle, idleDelay, glowColor, glow],
+  );
 
   return (
     <div
       ref={containerRef}
       aria-hidden
       className={cn("absolute inset-0 overflow-hidden", className)}
-      style={{ backgroundColor: topColor }}
+      style={{
+        backgroundColor: topColor,
+        backgroundImage: webglUnavailable
+          ? `linear-gradient(135deg, ${leftColor}40 25%, transparent 25%), linear-gradient(225deg, ${rightColor}40 25%, transparent 25%), linear-gradient(45deg, ${leftColor}30 25%, transparent 25%), linear-gradient(315deg, ${rightColor}30 25%, ${topColor} 25%)`
+          : undefined,
+        backgroundSize: webglUnavailable ? "48px 48px" : undefined,
+      }}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      {!webglUnavailable && <canvas ref={canvasRef} className="block h-full w-full" />}
     </div>
   );
 }
@@ -499,6 +590,8 @@ export type PerspectiveCubesProps = {
   tilt?: number;
   /** Start random waves when the pointer stops. */
   idleRipples?: boolean;
+  /** Pause/resume animation loop without recreating WebGL context. */
+  active?: boolean;
 };
 
 const VignetteRGBShiftShader = {
@@ -596,13 +689,14 @@ const overrideVertexShader = (vertexShader: string) =>
 
 type TrailPoint = { x: number; z: number; age: number; distDelta: number };
 
-type SceneOptions = Required<Omit<PerspectiveCubesProps, "className" | "variant">>;
+type SceneOptions = Required<Omit<PerspectiveCubesProps, "className" | "variant" | "active">>;
 
 function createPerspectiveScene(
   canvas: HTMLCanvasElement,
   container: HTMLDivElement,
   options: SceneOptions,
-) {
+  onRenderError?: () => void,
+): SceneHandle | null {
   const { gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idleRipples } =
     options;
   let width = container.clientWidth || 1;
@@ -629,7 +723,8 @@ function createPerspectiveScene(
   };
   updateCamera(0, 0);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = initWebGLRenderer(canvas, true);
+  if (!renderer) return null;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
   renderer.shadowMap.enabled = true;
@@ -637,12 +732,18 @@ function createPerspectiveScene(
   renderer.setSize(width, height, false);
   renderer.setPixelRatio(pixelRatio);
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new ShaderPass(VignetteRGBShiftShader));
-  composer.addPass(new OutputPass());
-  composer.setSize(width, height);
-  composer.setPixelRatio(pixelRatio);
+  let composer: EffectComposer;
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new ShaderPass(VignetteRGBShiftShader));
+    composer.addPass(new OutputPass());
+    composer.setSize(width, height);
+    composer.setPixelRatio(pixelRatio);
+  } catch {
+    renderer.dispose();
+    return null;
+  }
 
   scene.add(new THREE.AmbientLight("#ffffff", 0.35));
   const keyLight = new THREE.DirectionalLight("#ffffff", 3.0);
@@ -862,7 +963,11 @@ function createPerspectiveScene(
       trailUniforms.uTrailCount.value = live;
     }
 
-    composer.render();
+    try {
+      composer.render();
+    } catch {
+      onRenderError?.();
+    }
   };
 
   const dispose = () => {
@@ -892,36 +997,31 @@ function PerspectiveCubes({
   amplitude = 0.5,
   tilt = 0.7,
   idleRipples = true,
+  active = true,
 }: PerspectiveCubesProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const updateRef = useRef<((delta: number) => void) | null>(null);
   const reduceMotion = useReducedMotion();
   const idle = idleRipples && !reduceMotion;
-
-  useEffect(() => {
-    if (!canvasRef.current || !containerRef.current) return;
-    const { update, dispose } = createPerspectiveScene(canvasRef.current, containerRef.current, {
-      gridSize,
-      gap,
-      baseColor,
-      waveColor,
-      backgroundColor,
-      glow,
-      amplitude,
-      tilt,
-      idleRipples: idle,
-    });
-    updateRef.current = update;
-    return () => {
-      updateRef.current = null;
-      dispose();
-    };
-  }, [gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idle]);
-
-  useAnimationFrame((_, delta) => {
-    updateRef.current?.(Math.min(delta / 1000, 0.1));
-  });
+  const { containerRef, canvasRef, webglUnavailable } = useCubesScene(
+    active,
+    (canvas, container, onRenderError) =>
+      createPerspectiveScene(
+        canvas,
+        container,
+        {
+          gridSize,
+          gap,
+          baseColor,
+          waveColor,
+          backgroundColor,
+          glow,
+          amplitude,
+          tilt,
+          idleRipples: idle,
+        },
+        onRenderError,
+      ),
+    [gridSize, gap, baseColor, waveColor, backgroundColor, glow, amplitude, tilt, idle],
+  );
 
   return (
     <div
@@ -930,7 +1030,7 @@ function PerspectiveCubes({
       className={cn("absolute inset-0 overflow-hidden", className)}
       style={{ backgroundColor }}
     >
-      <canvas ref={canvasRef} className="block h-full w-full outline-none" />
+      {!webglUnavailable && <canvas ref={canvasRef} className="block h-full w-full outline-none" />}
     </div>
   );
 }

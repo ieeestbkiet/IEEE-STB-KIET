@@ -5,6 +5,9 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'IEEE Student Branch — Admin Management System',
   description: 'Role-based administrative control panel for IEEE Student Branch',
+  icons: {
+    icon: '/logo.jpg',
+  },
 };
 
 export default function RootLayout({

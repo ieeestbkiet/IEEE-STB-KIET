@@ -116,7 +116,7 @@ export default function MemberDashboardPage() {
           <CardGlow />
           <div className="flex items-center gap-5">
             <div className="w-16 h-16 rounded-2xl bg-[#e8edf5] shadow-[inset_3px_3px_6px_#c4d0e0,inset_-3px_-3px_6px_#ffffff] text-ieee-blue font-extrabold text-2xl flex items-center justify-center">
-              {user.name.charAt(0).toUpperCase()}
+              {(user.name || 'M').charAt(0).toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-2.5">

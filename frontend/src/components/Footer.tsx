@@ -80,6 +80,14 @@ export const Footer: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
   const [isPoppedUp, setIsPoppedUp] = useState(false);
   const [nearViewport, setNearViewport] = useState(false);
+  const [cubesMounted, setCubesMounted] = useState(false);
+  const visible = Boolean(prefersReducedMotion) || isPoppedUp;
+
+  useEffect(() => {
+    if (nearViewport || visible) {
+      setCubesMounted(true);
+    }
+  }, [nearViewport, visible]);
 
   useEffect(() => {
     const footerEl = footerRef.current;
@@ -150,8 +158,6 @@ export const Footer: React.FC = () => {
     };
   }, [prefersReducedMotion]);
 
-  const visible = prefersReducedMotion || isPoppedUp;
-
   return (
     <footer ref={footerRef} className="overflow-hidden bg-[#e8edf5] transition-colors">
       <motion.div
@@ -176,12 +182,12 @@ export const Footer: React.FC = () => {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
         />
-        {/* Interactive Isometric Cubes Background: only runs WebGL while near viewport */}
+        {/* Interactive Isometric Cubes Background: lazily initialized once, paused off-screen */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_16%,black_84%,transparent)]"
         >
-          {(nearViewport || visible) && (
+          {cubesMounted && (
             <BackgroundCubesGrid
               cellSize={100}
               gap={0.03}
@@ -191,6 +197,7 @@ export const Footer: React.FC = () => {
               glowColor="#0088cc"
               glow={0.45}
               amplitude={0.55}
+              active={nearViewport || visible}
             />
           )}
           <div className="absolute inset-y-0 left-0 w-24 sm:w-52 bg-gradient-to-r from-[#e8edf5] via-[#e8edf5]/60 to-transparent" />

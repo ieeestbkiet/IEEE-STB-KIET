@@ -399,10 +399,23 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
         antialias: true,
         powerPreference: "high-performance",
       });
+      if (!renderer.getContext()) {
+        renderer.dispose();
+        setWebglFailed(true);
+        return;
+      }
     } catch {
       setWebglFailed(true);
       return;
     }
+
+    let disposed = false;
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      disposed = true;
+      setWebglFailed(true);
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
 
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
@@ -410,7 +423,6 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     camera.position.z = 10;
 
     // One CanvasTexture per event; cards re-render automatically when their image loads
-    let disposed = false;
     const textures: { texture: THREE.CanvasTexture; offscreen: HTMLCanvasElement }[] = [];
     const loadedImages: HTMLImageElement[] = [];
 
@@ -671,8 +683,15 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
         }
       }
 
-      updateSlotUniforms();
-      renderer.render(scene, camera);
+      try {
+        updateSlotUniforms();
+        renderer.render(scene, camera);
+      } catch {
+        disposed = true;
+        rafId = 0;
+        setWebglFailed(true);
+        return;
+      }
       rafId = requestAnimationFrame(animate);
     };
 
@@ -680,8 +699,14 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       const shouldRun = !disposed && inViewport && !document.hidden;
       if (shouldRun && !rafId) {
         prevTime = performance.now();
-        updateSlotUniforms();
-        renderer.render(scene, camera);
+        try {
+          updateSlotUniforms();
+          renderer.render(scene, camera);
+        } catch {
+          disposed = true;
+          setWebglFailed(true);
+          return;
+        }
         rafId = requestAnimationFrame(animate);
       } else if (!shouldRun && rafId) {
         cancelAnimationFrame(rafId);
@@ -707,9 +732,16 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     // Render initial frame cleanly even before first tick
-    updateSlotUniforms();
-    renderer.render(scene, camera);
-    syncAnimationLoop();
+    try {
+      updateSlotUniforms();
+      renderer.render(scene, camera);
+    } catch {
+      disposed = true;
+      setWebglFailed(true);
+    }
+    if (!disposed) {
+      syncAnimationLoop();
+    }
 
     return () => {
       disposed = true;
@@ -717,6 +749,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       viewportObserver?.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       resizeObserver.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerEnd);
