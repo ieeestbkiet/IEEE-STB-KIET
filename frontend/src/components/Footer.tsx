@@ -338,9 +338,17 @@ export const Footer: React.FC = () => {
           )}
         </div>
 
-        {/* Bottom Bar & Developers Credit */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
-          <p>{copyright}</p>
+        {/* Bottom Bar, Contact Us & Developers Credit */}
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
+          <p className="text-center md:text-left">{copyright}</p>
+          <a
+            href="mailto:ieee_stb@kiet.edu"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff] border border-white/80 text-[11px] text-slate-600 hover:text-ieee-blue transition"
+          >
+            <Mail className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
+            <span className="font-semibold text-slate-700">Contact Us:</span>
+            <span className="font-bold text-ieee-blue">ieee_stb@kiet.edu</span>
+          </a>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80 text-[11px] text-slate-600">
             <Code2 className="w-3.5 h-3.5 text-ieee-blue" />
             <span>Designed & Engineered for IEEE STB KIET</span>
