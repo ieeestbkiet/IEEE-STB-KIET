@@ -100,7 +100,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#e8edf5]">
+    <div className="flex flex-col min-h-screen bg-[#e8edf5] overflow-x-clip">
 
       {/* ===================================================================== */}
       {/* 1. HOME HERO SHOWCASE (Full-screen Photo -> Docks at top on scroll)   */}
