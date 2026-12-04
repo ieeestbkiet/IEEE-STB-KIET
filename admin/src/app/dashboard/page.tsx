@@ -18,6 +18,7 @@ import {
   Megaphone,
   Check,
   Bell,
+  Video,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -315,6 +316,25 @@ export default function DashboardPage() {
               </Link>
             )}
 
+            {/* Expert Talks Workspace */}
+            {(isSuperAdmin || hasPermission('expert_talks', 'view')) && (
+              <Link
+                href="/expert-talks"
+                className="group block neu-card rounded-2xl p-6 border border-white/60 hover:shadow-[-8px_-8px_16px_#ffffff,8px_8px_16px_#c4d0e0] transition-all duration-300"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl neu-inset text-cyan-600 flex items-center justify-center">
+                    <Video className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-600 group-hover:translate-x-1 transition" />
+                </div>
+                <h3 className="text-base font-bold text-slate-800 mt-4">Expert Talks</h3>
+                <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
+                  Upload and arrange short guest discussion videos featured directly on the Home page.
+                </p>
+              </Link>
+            )}
+
             {/* Sponsors Workspace */}
             {(isSuperAdmin || hasPermission('sponsors', 'view')) && (
               <Link
@@ -372,7 +392,7 @@ export default function DashboardPage() {
               </Link>
             )}
 
-            {/* Social Media Head Workspace */}
+            {/* What's Happening at IEEE / Social Media Workspace */}
             {(isSuperAdmin || hasPermission('social_posts', 'view')) && (
               <Link
                 href="/social"
@@ -384,7 +404,7 @@ export default function DashboardPage() {
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-pink-600 group-hover:translate-x-1 transition" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800 mt-4">Social Media Head Workspace</h3>
+                <h3 className="text-base font-bold text-slate-800 mt-4">What&apos;s Happening at IEEE (Social)</h3>
                 <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
                   Post &quot;What&apos;s happening at IEEE&quot; cards with flyers, captions, and links to Instagram/LinkedIn.
                 </p>

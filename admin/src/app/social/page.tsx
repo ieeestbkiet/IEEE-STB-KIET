@@ -174,8 +174,8 @@ export default function SocialMediaHeadPage() {
             icon={Share2}
             title="No Social Media Posts Yet"
             description="Share your first Instagram or LinkedIn highlight card for the public 'What's happening at IEEE' feed."
-            actionLabel="Create Insight Post"
-            onAction={openCreateModal}
+            actionLabel={isSuperAdmin || hasPermission('social_posts', 'create') ? 'Create Insight Post' : undefined}
+            onAction={isSuperAdmin || hasPermission('social_posts', 'create') ? openCreateModal : undefined}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -220,13 +220,15 @@ export default function SocialMediaHeadPage() {
                   </span>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => openEditModal(post)}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition flex items-center gap-1.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
+                    {(isSuperAdmin || hasPermission('social_posts', 'edit')) && (
+                      <button
+                        onClick={() => openEditModal(post)}
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition flex items-center gap-1.5"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        Edit
+                      </button>
+                    )}
                     {(isSuperAdmin || hasPermission('social_posts', 'delete')) && (
                       <button
                         onClick={() => handleDelete(post._id)}

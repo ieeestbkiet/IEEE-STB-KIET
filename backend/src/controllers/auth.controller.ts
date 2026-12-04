@@ -122,8 +122,19 @@ export const syncUser = async (req: AuthenticatedRequest, res: Response) => {
 
 export const listSubAdmins = async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const coreMembers = await Member.find({ tier: 'core_team', isActive: true })
+      .select('email')
+      .lean();
+    const coreEmails = coreMembers
+      .map((m) => (m.email || '').toLowerCase().trim())
+      .filter(Boolean);
+
     const subadmins = await User.find({
-      $or: [{ roleId: { $exists: true, $ne: null } }, { isSuperAdmin: true }],
+      $or: [
+        { roleId: { $exists: true, $ne: null } },
+        { isSuperAdmin: true },
+        ...(coreEmails.length > 0 ? [{ email: { $in: coreEmails } }] : []),
+      ],
     })
       .populate('roleId')
       .sort({ createdAt: -1 });

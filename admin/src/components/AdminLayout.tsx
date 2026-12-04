@@ -158,7 +158,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       show: isSuperAdmin || hasPermission('research_papers', 'view'),
     },
     {
-      label: 'Social Media Head',
+      label: "What's Happening (Social)",
       href: '/social',
       icon: Share2,
       show: isSuperAdmin || hasPermission('social_posts', 'view'),

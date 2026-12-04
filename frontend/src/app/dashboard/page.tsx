@@ -21,9 +21,28 @@ import { api } from '../../lib/api';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
 
+const DEFAULT_ADMIN_PANEL_URL = 'https://ieee-stb-kiet-9wg1.vercel.app';
+const LOCAL_ADMIN_PANEL_URL = 'http://localhost:3001';
+
+const resolveAdminPanelUrl = (isLocalBrowser = false): string => {
+  const envUrl = process.env.NEXT_PUBLIC_ADMIN_URL?.trim().replace(/\/+$/, '');
+  if (isLocalBrowser) {
+    return envUrl || LOCAL_ADMIN_PANEL_URL;
+  }
+  return envUrl && !envUrl.includes('localhost') ? envUrl : DEFAULT_ADMIN_PANEL_URL;
+};
+
 export default function MemberDashboardPage() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+  const [adminPanelUrl, setAdminPanelUrl] = useState<string>(() => resolveAdminPanelUrl(false));
+
+  useEffect(() => {
+    const hostname = window.location.hostname;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      setAdminPanelUrl(resolveAdminPanelUrl(true));
+    }
+  }, []);
 
   const [data, setData] = useState<{
     participations: any[];
@@ -166,7 +185,7 @@ export default function MemberDashboardPage() {
             </div>
 
             <a
-              href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'}
+              href={adminPanelUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="neu-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold text-white shrink-0"

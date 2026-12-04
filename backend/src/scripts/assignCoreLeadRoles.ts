@@ -17,37 +17,56 @@ const FULL_PERMS = {
 const ROLE_TEMPLATES = [
   {
     name: 'Membership Lead',
-    description: 'Manages membership directory, member details, drives, and certificates',
+    description: 'Manages membership directory, member details, and registration forms',
     permissions: {
       recruitment: { ...FULL_PERMS },
       members: { ...FULL_PERMS },
       events: { view: true, create: false, edit: false, delete: false, publish: false },
-      certificates: { view: true, create: true, edit: true, delete: false, publish: true },
     },
   },
   {
     name: 'Secretary & Chairperson',
-    description: 'Executive branch oversight for events, activities, dignitaries, sponsors, and team members',
+    description: 'Executive branch oversight for events, expert talks, social feed, dignitaries, sponsors, and team members',
     permissions: {
       events: { ...FULL_PERMS },
       activities: { ...FULL_PERMS },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
       dignitaries: { view: true, create: true, edit: true, delete: false, publish: true },
       members: { ...FULL_PERMS },
       sponsors: { view: true, create: true, edit: true, delete: false, publish: true },
-      certificates: { ...FULL_PERMS },
       research_papers: { view: true, create: false, edit: false, delete: false, publish: false },
-      social_posts: { view: true, create: false, edit: false, delete: false, publish: false },
+      social_posts: { view: true, create: true, edit: true, delete: false, publish: true },
+    },
+  },
+  {
+    name: 'Marketing Head',
+    description: 'Manages "What\'s Happening at IEEE" social updates, expert talks, and event outreach',
+    permissions: {
+      social_posts: { ...FULL_PERMS },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
+      events: { view: true, create: true, edit: true, delete: false, publish: true },
+      sponsors: { view: true, create: true, edit: true, delete: false, publish: true },
+      members: { view: true, create: false, edit: false, delete: false, publish: false },
+    },
+  },
+  {
+    name: 'Social Media Head',
+    description: 'Manages "What\'s Happening at IEEE" social media insights and expert talk highlights',
+    permissions: {
+      social_posts: { ...FULL_PERMS },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
+      events: { view: true, create: false, edit: false, delete: false, publish: false },
     },
   },
   {
     name: 'Technical Advisor',
-    description: 'Guides technical events, activities, research publications, and member records',
+    description: 'Guides technical events, expert talks, activities, research publications, and member records',
     permissions: {
       events: { view: true, create: true, edit: true, delete: false, publish: true },
       activities: { view: true, create: true, edit: true, delete: false, publish: true },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
       research_papers: { ...FULL_PERMS },
       members: { view: true, create: false, edit: false, delete: false, publish: false },
-      certificates: { view: true, create: true, edit: false, delete: false, publish: true },
     },
   },
   {
@@ -57,26 +76,26 @@ const ROLE_TEMPLATES = [
       sponsors: { ...FULL_PERMS },
       events: { view: true, create: false, edit: true, delete: false, publish: false },
       members: { view: true, create: false, edit: false, delete: false, publish: false },
-      certificates: { view: true, create: false, edit: false, delete: false, publish: false },
     },
   },
   {
     name: 'Management Head',
-    description: 'Manages event operations, activities, sponsor coordination, and member view',
+    description: 'Manages event operations, expert talks, activities, sponsor coordination, and member view',
     permissions: {
       events: { ...FULL_PERMS },
       activities: { ...FULL_PERMS },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
       sponsors: { view: true, create: true, edit: true, delete: false, publish: true },
-      certificates: { view: true, create: true, edit: true, delete: false, publish: true },
       members: { view: true, create: false, edit: false, delete: false, publish: false },
     },
   },
   {
     name: 'Graphics Head',
-    description: 'Manages visual banners, social posts, event creatives, and views member directory',
+    description: 'Manages visual banners, "What\'s Happening at IEEE" social posts, event creatives, and views member directory',
     permissions: {
       social_posts: { ...FULL_PERMS },
       events: { view: true, create: true, edit: true, delete: false, publish: true },
+      expert_talks: { view: true, create: true, edit: true, delete: false, publish: true },
       site_content: { view: true, create: false, edit: true, delete: false, publish: true },
       members: { view: true, create: false, edit: false, delete: false, publish: false },
     },
@@ -87,11 +106,12 @@ const resolveRoleForDesignation = (designation: string): string => {
   const lower = designation.toLowerCase();
   if (lower.includes('membership')) return 'Membership Lead';
   if (lower.includes('chairperson') || lower.includes('secretary')) return 'Secretary & Chairperson';
+  if (lower.includes('marketing')) return 'Marketing Head';
+  if (lower.includes('social')) return 'Social Media Head';
   if (lower.includes('technical')) return 'Technical Advisor';
   if (lower.includes('treasurer')) return 'Treasurer';
   if (lower.includes('management')) return 'Management Head';
   if (lower.includes('graphics')) return 'Graphics Head';
-  if (lower.includes('social')) return 'Social Media Head';
   if (lower.includes('research')) return 'Research Lead';
   return 'Secretary & Chairperson';
 };
