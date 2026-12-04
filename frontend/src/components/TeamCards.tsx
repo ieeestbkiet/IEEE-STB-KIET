@@ -166,6 +166,8 @@ export const RegularMemberCard: React.FC<{ member: any; index: number }> = ({ me
   const blobShape = blobShapes[index % blobShapes.length];
   const blobGradient = blobGradients[index % blobGradients.length];
   const socials = getMemberSocials(member);
+  const photoUrl = String(member.photoUrl || '').trim();
+  const isCutout = Boolean(photoUrl) && (photoUrl.includes('/cutouts/') || /\.png($|\?)/i.test(photoUrl));
 
   return (
     <div className="relative neu-card rounded-3xl p-6 border border-white/70 text-center flex flex-col items-center justify-between hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] hover:translate-y-[-4px] transition-all duration-300 group">
@@ -176,20 +178,33 @@ export const RegularMemberCard: React.FC<{ member: any; index: number }> = ({ me
             className={`absolute inset-x-1.5 top-2 bottom-2 bg-gradient-to-br ${blobGradient} ${blobShape} transform transition-all duration-500 group-hover:scale-105 group-hover:rotate-3 shadow-md opacity-90`}
           />
 
-          <div className="relative z-10 w-36 h-44 flex items-end justify-center">
-            {member.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={member.photoUrl}
-                alt={member.name}
-                className="w-full h-full object-contain object-bottom filter contrast-105 group-hover:scale-105 transition-transform duration-500 drop-shadow-md"
-              />
-            ) : (
-              <div className="w-full h-full text-white font-black flex items-center justify-center text-3xl pb-6">
-                {member.name.charAt(0)}
+          {photoUrl ? (
+            isCutout ? (
+              <div className="relative z-10 w-36 h-44 flex items-end justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoUrl}
+                  alt={member.name}
+                  className="w-full h-full object-contain object-bottom filter contrast-105 group-hover:scale-105 transition-transform duration-500 drop-shadow-md"
+                />
               </div>
-            )}
-          </div>
+            ) : (
+              <div
+                className={`relative z-10 w-32 h-40 mb-1 overflow-hidden ${blobShape} border-2 border-white/85 shadow-md bg-gradient-to-br ${blobGradient}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoUrl}
+                  alt={member.name}
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+            )
+          ) : (
+            <div className="relative z-10 w-36 h-44 text-white font-black flex items-center justify-center text-3xl pb-6">
+              {member.name.charAt(0)}
+            </div>
+          )}
         </div>
 
         <p className="text-[11px] font-bold uppercase tracking-wider text-ieee-blue">
