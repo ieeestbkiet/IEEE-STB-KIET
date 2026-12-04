@@ -31,7 +31,7 @@ interface SectionConfigItem {
 const DEFAULT_SECTIONS = [
   { sectionKey: 'hero', title: 'Welcome to IEEE STB', subtitle: 'Advancing Technology for Humanity', orderIndex: 0 },
   { sectionKey: 'events', title: 'Upcoming & Past Events', subtitle: 'Workshops, Hackathons & Seminars', orderIndex: 1 },
-  { sectionKey: 'expert_talks', title: 'Expert Talk', subtitle: '60-90s Guest Insights & Industry Conversations', orderIndex: 2 },
+  { sectionKey: 'expert_talks', title: 'Expert Talk', subtitle: 'Candid insights with industry leaders, researchers, and IEEE mentors', orderIndex: 2 },
   { sectionKey: 'social', title: "What's Happening at IEEE", subtitle: 'Social Media Updates & Live Moments', orderIndex: 3 },
   { sectionKey: 'team', title: 'Our Branch Team', subtitle: 'Executive Core Leads & Active Members', orderIndex: 4 },
   { sectionKey: 'research', title: 'Research & Publications', subtitle: 'Contributions by Members and Faculty', orderIndex: 5 },

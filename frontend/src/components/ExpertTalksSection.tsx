@@ -9,8 +9,6 @@ import {
   Volume2,
   VolumeX,
   SkipForward,
-  Clock,
-  Sparkles,
   UserCheck,
   Repeat,
 } from 'lucide-react';
@@ -44,7 +42,7 @@ interface ExpertTalksSectionProps {
  */
 export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
   title = 'Expert Talk',
-  subtitle = '60-90 second candid insights with industry leaders, researchers, and IEEE mentors',
+  subtitle = 'Candid insights with industry leaders, researchers, and IEEE mentors',
   isVisible = true,
 }) => {
   const { data: res } = useSWR('/expert-talks', fetcher, { revalidateOnFocus: true });
@@ -178,7 +176,6 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
         <ScrollReveal variant="fade-scale">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <SectionHeader
-              badge="60-90s Guest Insights"
               title={title}
               subtitle={subtitle}
               centered={false}
@@ -276,25 +273,8 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
                       }`}
                     />
 
-                    {/* Subtle Top Gradient Scrim for Control Badges */}
-                    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-slate-950/70 to-transparent" />
-
-                    {/* Top Status Badges */}
-                    <div className="absolute top-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
-                          <Sparkles className="w-3 h-3 text-cyan-300" />
-                          <span>Now Playing</span>
-                        </span>
-                        {activeTalk.durationLabel && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/75 backdrop-blur-md text-slate-200 text-[11px] font-bold border border-white/15">
-                            <Clock className="w-3 h-3 text-cyan-300" />
-                            <span>{activeTalk.durationLabel}</span>
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Playback & Sound Controls */}
+                    {/* Playback & Sound Controls */}
+                    <div className="absolute top-3.5 right-3.5 z-20 flex flex-wrap items-center justify-end gap-2">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"

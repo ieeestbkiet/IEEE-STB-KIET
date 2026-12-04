@@ -193,7 +193,7 @@ export default function HomePage() {
         title={getSectionTitle('expert_talks', 'Expert Talk')}
         subtitle={getSectionSubtitle(
           'expert_talks',
-          '60-90 second candid insights with industry leaders, researchers, and IEEE mentors'
+          'Candid insights with industry leaders, researchers, and IEEE mentors'
         )}
         isVisible={isSectionVisible('expert_talks')}
       />
