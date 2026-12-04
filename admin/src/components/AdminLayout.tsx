@@ -19,6 +19,7 @@ import {
   Radio,
   Megaphone,
   ClipboardList,
+  Video,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -143,6 +144,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       href: '/events',
       icon: Calendar,
       show: isSuperAdmin || hasPermission('events', 'view'),
+    },
+    {
+      label: 'Expert Talks',
+      href: '/expert-talks',
+      icon: Video,
+      show: isSuperAdmin || hasPermission('expert_talks', 'view'),
     },
     {
       label: 'Research Papers',

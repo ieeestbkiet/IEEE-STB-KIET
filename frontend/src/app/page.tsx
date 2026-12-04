@@ -23,7 +23,9 @@ import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
 import { CardGlow } from '../components/CardGlow';
 import { DisintegratingEventsGallery } from '../components/DisintegratingEventsGallery';
+import { ExpertTalksSection } from '../components/ExpertTalksSection';
 import { ActiveFormsSection } from '../components/ActiveFormsSection';
+import WebThreads from '../components/WebThreads';
 
 const DEFAULT_HERO_PHOTO =
   'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
@@ -100,7 +102,28 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#e8edf5] overflow-x-clip">
+    <div className="relative flex flex-col min-h-screen bg-[#e8edf5] overflow-x-clip">
+      {/* Interactive WebThreads Background Layer for Home Preview */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none"
+      >
+        <WebThreads
+          colors={['#22d3ee', '#6366f1']}
+          coreColor="#5b5b5a"
+          threadCount={8}
+          spread={0.3}
+          lightMode
+          speed={0.25}
+          frequency={6}
+          taper={0.35}
+          nodes={2}
+          depth={0.85}
+          pulses={0.4}
+        />
+      </div>
+
+      <div className="relative z-10 flex flex-col">
 
       {/* ===================================================================== */}
       {/* 1. HOME HERO SHOWCASE (Full-screen Photo -> Docks at top on scroll)   */}
@@ -162,6 +185,18 @@ export default function HomePage() {
           )}
         </section>
       )}
+
+      {/* ===================================================================== */}
+      {/* 2.5 EXPERT TALK SECTION (60-90s Guest Insights, auto-hidden if empty) */}
+      {/* ===================================================================== */}
+      <ExpertTalksSection
+        title={getSectionTitle('expert_talks', 'Expert Talk')}
+        subtitle={getSectionSubtitle(
+          'expert_talks',
+          '60-90 second candid insights with industry leaders, researchers, and IEEE mentors'
+        )}
+        isVisible={isSectionVisible('expert_talks')}
+      />
 
       {/* ===================================================================== */}
       {/* 3. SOCIAL MEDIA SECTION                                               */}
@@ -558,6 +593,7 @@ export default function HomePage() {
           </div>
         </section>
       )}
+      </div>
 
       <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </div>

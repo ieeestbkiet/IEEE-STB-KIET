@@ -19,7 +19,7 @@ export const initCloudinary = () => {
 export const uploadToCloudinary = async (
   buffer: Buffer,
   folder: string = 'general',
-  resourceType: 'image' | 'raw' | 'auto' = 'auto'
+  resourceType: 'image' | 'raw' | 'video' | 'auto' = 'auto'
 ): Promise<{ secure_url: string; public_id: string }> => {
   // If Cloudinary is configured, use it
   if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY) {
@@ -50,9 +50,8 @@ export const uploadToCloudinary = async (
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
 
-  const filename = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${
-    resourceType === 'raw' ? 'pdf' : 'png'
-  }`;
+  const ext = resourceType === 'raw' ? 'pdf' : resourceType === 'video' ? 'mp4' : 'png';
+  const filename = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${ext}`;
   const filepath = path.join(uploadsDir, filename);
   fs.writeFileSync(filepath, buffer);
 

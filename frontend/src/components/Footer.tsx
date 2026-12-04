@@ -159,7 +159,7 @@ export const Footer: React.FC = () => {
   }, [prefersReducedMotion]);
 
   return (
-    <footer ref={footerRef} className="overflow-hidden bg-[#e8edf5] transition-colors">
+    <footer ref={footerRef} className="relative z-20 overflow-hidden bg-[#e8edf5] transition-colors">
       <motion.div
         aria-hidden={!visible}
         initial={prefersReducedMotion ? false : { opacity: 0, y: 56, scale: 0.98 }}

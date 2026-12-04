@@ -13,19 +13,22 @@ const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilt
     'image/gif',
     'image/svg+xml',
     'application/pdf',
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
   ];
 
   if (allowedMimeTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error(`Unsupported file type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF, SVG, PDF.`));
+    cb(new Error(`Unsupported file type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF, SVG, PDF, MP4, WEBM, MOV.`));
   }
 };
 
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 15 * 1024 * 1024, // 15MB max file size
+    fileSize: 50 * 1024 * 1024, // 50MB max local/fallback upload size (large videos use direct Cloudinary upload)
   },
   fileFilter,
 });
@@ -34,8 +37,12 @@ export const handleSingleUpload = async (
   file: Express.Multer.File,
   folder: string = 'general'
 ): Promise<string> => {
-  const isPdf = file.mimetype === 'application/pdf';
-  const resourceType = isPdf ? 'raw' : 'image';
+  const resourceType =
+    file.mimetype === 'application/pdf'
+      ? 'raw'
+      : file.mimetype.startsWith('video/')
+      ? 'video'
+      : 'image';
   const result = await uploadToCloudinary(file.buffer, folder, resourceType);
   return result.secure_url;
 };
