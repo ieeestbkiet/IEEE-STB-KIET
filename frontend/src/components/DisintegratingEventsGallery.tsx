@@ -143,7 +143,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
         const dist = Math.abs(cardCenter - vpCenter);
 
         // Hide offscreen clones beyond the 3-card focus window
-        if (dist > step * 1.62) {
+        if (dist > step * 1.65) {
           if (card.style.opacity !== "0") {
             card.style.opacity = "0";
             card.style.pointerEvents = "none";
@@ -153,27 +153,33 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
 
         const norm = dist / step;
         const isDesktopFocus = vw >= 640;
-        const clearBand = isDesktopFocus ? 0.36 : 0.42;
+        const clearBand = isDesktopFocus ? 0.35 : 0.4;
 
-        // Piecewise diffusion curve:
-        // 0..clearBand -> crystal-clear center card (opacity 1, blur 0)
-        // clearBand..1 -> smoothly reaches half-diffused flanking card (~0.52 opacity, 2.5px blur)
-        // 1..1.62      -> gently fades out as it leaves the 3-card stage
+        // Smoothly enlarge the centered spotlight card (~1.10x) and shrink back to compact flanking size (~0.88x)
+        const sideScale = isDesktopFocus ? 0.88 : 0.91;
+        const centerScale = isDesktopFocus ? 1.1 : 1.05;
+        const scaleT = Math.min(1, norm / 0.95);
+        const scaleEase = scaleT * scaleT * (3 - 2 * scaleT);
+        const scale = centerScale - (centerScale - sideScale) * scaleEase;
+
+        // Hold flanking diffusion across norm 0.95..1.35 so all 3 cards remain balanced while moving
         let opacity = 1;
-        let scale = 1;
         let blurPx = 0;
 
         if (norm > clearBand) {
-          if (norm <= 1) {
-            const k = (norm - clearBand) / (1 - clearBand);
-            opacity = 1 - k * 0.48;
-            scale = 1 - k * 0.065;
-            blurPx = k * (isDesktopFocus ? 2.5 : 1.8);
+          if (norm <= 0.95) {
+            const k = (norm - clearBand) / (0.95 - clearBand);
+            const ease = k * k * (3 - 2 * k);
+            opacity = 1 - ease * 0.44;
+            blurPx = ease * (isDesktopFocus ? 2.4 : 1.8);
+          } else if (norm <= 1.35) {
+            const kMid = (norm - 0.95) / 0.4;
+            opacity = 0.56 - kMid * 0.18;
+            blurPx = (isDesktopFocus ? 2.4 : 1.8) + kMid * 0.6;
           } else {
-            const kOut = Math.min(1, (norm - 1) / 0.62);
-            opacity = 0.52 * (1 - kOut);
-            scale = 0.935 - kOut * 0.035;
-            blurPx = (isDesktopFocus ? 2.5 : 1.8) + kOut * 1.2;
+            const kOut = Math.min(1, (norm - 1.35) / 0.3);
+            opacity = 0.38 * (1 - kOut);
+            blurPx = (isDesktopFocus ? 3.0 : 2.2) + kOut * 0.8;
           }
         }
 
@@ -336,7 +342,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       <div
         ref={viewportRef}
         aria-label="IEEE Events Carousel showing centered spotlight card with diffused side cards moving from right to left"
-        className="relative max-w-[860px] mx-auto overflow-hidden py-5 cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.65)_10%,black_22%,black_78%,rgba(0,0,0,0.65)_90%,transparent_100%)]"
+        className="relative max-w-[880px] mx-auto overflow-hidden py-10 sm:py-12 cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent_0%,black_8%,black_92%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.75)_8%,black_18%,black_82%,rgba(0,0,0,0.75)_92%,transparent_100%)]"
       >
         <div
           ref={trackRef}
