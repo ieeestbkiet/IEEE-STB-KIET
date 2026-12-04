@@ -39,34 +39,35 @@ const formatEventDate = (dateStr?: string): string => {
 };
 
 /**
- * Smooth right-to-left continuous horizontal carousel of solid neumorphic Event cards.
+ * Focused 3-card right-to-left Event carousel: crisp center card flanked by half-diffused side cards.
  */
 export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryProps> = ({
   events,
   onSelectEvent,
-  speed = 46,
-  cardWidth = 350,
-  gap = 28,
+  speed = 42,
+  cardWidth = 320,
+  gap = 24,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const [repeats, setRepeats] = useState(3);
+  const [layoutSets, setLayoutSets] = useState({ repeats: 5, baseSetIndex: 2 });
 
   const nudgeRef = useRef<(deltaPx: number) => void>(() => {});
   const onSelectRef = useRef(onSelectEvent);
   onSelectRef.current = onSelectEvent;
 
-  // Compute enough repeated copies so the infinite loop seamlessly fills wide screens
+  // Size repeated sets so left, center, and right slots stay populated seamlessly at any viewport width
   useEffect(() => {
     const el = viewportRef.current;
     if (!el || events.length === 0) return;
 
     const updateRepeats = () => {
-      const vw = el.clientWidth || 1280;
-      const singleWidth = events.length * (cardWidth + gap);
-      const needed = Math.max(2, Math.ceil((vw * 2.2) / Math.max(singleWidth, 1)) + 1);
-      setRepeats(Math.min(needed, 12));
+      const vw = el.clientWidth || 900;
+      const singleWidth = Math.max(1, events.length * (cardWidth + gap));
+      const sideSets = Math.max(1, Math.ceil((vw * 0.75) / singleWidth));
+      const totalSets = Math.min(18, sideSets * 2 + 2);
+      setLayoutSets({ repeats: totalSets, baseSetIndex: sideSets });
     };
 
     updateRepeats();
@@ -78,15 +79,15 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
   const renderedItems = useMemo(() => {
     if (events.length === 0) return [];
     const list: { evt: GalleryEventItem; key: string }[] = [];
-    for (let r = 0; r < repeats; r++) {
+    for (let r = 0; r < layoutSets.repeats; r++) {
       for (const evt of events) {
         list.push({ evt, key: `${r}-${evt._id}` });
       }
     }
     return list;
-  }, [events, repeats]);
+  }, [events, layoutSets.repeats]);
 
-  // Smooth GPU translate3d animation loop moving continuously from right to left
+  // Smooth GPU translate3d loop moving right-to-left with live center-sharp / side-diffused styling
   useEffect(() => {
     const viewport = viewportRef.current;
     const track = trackRef.current;
@@ -106,21 +107,82 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     let rafId = 0;
     let prevTs = performance.now();
 
-    const getSingleSetWidth = () => {
+    const getMetrics = () => {
       const children = track.children;
-      if (children.length > events.length) {
+      const vw = viewport.clientWidth || 900;
+      let cw = cardWidth;
+      let step = cardWidth + gap;
+      let cycleW = events.length * step;
+
+      if (children.length > 0) {
         const first = children[0] as HTMLElement;
-        const nextSetStart = children[events.length] as HTMLElement;
-        const measured = nextSetStart.offsetLeft - first.offsetLeft;
-        if (measured > 0) return measured;
+        cw = first.offsetWidth || cardWidth;
+        if (children.length > 1) {
+          step = (children[1] as HTMLElement).offsetLeft - first.offsetLeft;
+        }
+        if (children.length > events.length) {
+          const nextSet = children[events.length] as HTMLElement;
+          const measuredCycle = nextSet.offsetLeft - first.offsetLeft;
+          if (measuredCycle > 0) cycleW = measuredCycle;
+        }
       }
-      return Math.max(1, events.length * (cardWidth + gap));
+      return { vw, cw, step: Math.max(1, step), cycleW: Math.max(1, cycleW) };
     };
 
-    const applyTransform = () => {
-      const cycleW = getSingleSetWidth();
+    const applyTransformAndDiffusion = () => {
+      const { vw, cw, step, cycleW } = getMetrics();
       const wrapped = ((offset % cycleW) + cycleW) % cycleW;
-      track.style.transform = `translate3d(${-wrapped.toFixed(2)}px, 0, 0)`;
+      const trackX = vw / 2 - cw / 2 - layoutSets.baseSetIndex * cycleW - wrapped;
+      track.style.transform = `translate3d(${trackX.toFixed(2)}px, 0, 0)`;
+
+      const vpCenter = vw * 0.5;
+      const children = track.children;
+      for (let i = 0; i < children.length; i++) {
+        const card = children[i] as HTMLElement;
+        const cardCenter = card.offsetLeft + trackX + cw * 0.5;
+        const dist = Math.abs(cardCenter - vpCenter);
+
+        // Hide offscreen clones beyond the 3-card focus window
+        if (dist > step * 1.62) {
+          if (card.style.opacity !== "0") {
+            card.style.opacity = "0";
+            card.style.pointerEvents = "none";
+          }
+          continue;
+        }
+
+        const norm = dist / step;
+        const isDesktopFocus = vw >= 640;
+        const clearBand = isDesktopFocus ? 0.36 : 0.42;
+
+        // Piecewise diffusion curve:
+        // 0..clearBand -> crystal-clear center card (opacity 1, blur 0)
+        // clearBand..1 -> smoothly reaches half-diffused flanking card (~0.52 opacity, 2.5px blur)
+        // 1..1.62      -> gently fades out as it leaves the 3-card stage
+        let opacity = 1;
+        let scale = 1;
+        let blurPx = 0;
+
+        if (norm > clearBand) {
+          if (norm <= 1) {
+            const k = (norm - clearBand) / (1 - clearBand);
+            opacity = 1 - k * 0.48;
+            scale = 1 - k * 0.065;
+            blurPx = k * (isDesktopFocus ? 2.5 : 1.8);
+          } else {
+            const kOut = Math.min(1, (norm - 1) / 0.62);
+            opacity = 0.52 * (1 - kOut);
+            scale = 0.935 - kOut * 0.035;
+            blurPx = (isDesktopFocus ? 2.5 : 1.8) + kOut * 1.2;
+          }
+        }
+
+        card.style.opacity = opacity.toFixed(3);
+        card.style.transform = `scale(${scale.toFixed(3)})`;
+        card.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none";
+        card.style.zIndex = norm < 0.45 ? "20" : "10";
+        card.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
+      }
     };
 
     nudgeRef.current = (deltaPx: number) => {
@@ -145,10 +207,10 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       const dt = Math.max((now - lastTime) / 1000, 0.004);
       offset -= dx;
       dragDist += Math.abs(dx);
-      inertia = (-dx / dt) * 0.8;
+      inertia = (-dx / dt) * 0.75;
       lastX = e.clientX;
       lastTime = now;
-      applyTransform();
+      applyTransformAndDiffusion();
     };
 
     const onPointerEnd = (e: PointerEvent) => {
@@ -156,7 +218,6 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       isDragging = false;
       pointerId = null;
 
-      // Trigger click only when user tapped without horizontal dragging
       if (dragDist < 8 && Math.abs(e.clientX - startX) < 8) {
         const targetEl = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-event-id]");
         const id = targetEl?.dataset.eventId;
@@ -171,7 +232,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
         e.preventDefault();
         offset += e.deltaX;
-        applyTransform();
+        applyTransformAndDiffusion();
       }
     };
 
@@ -204,7 +265,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
         }
       }
 
-      applyTransform();
+      applyTransformAndDiffusion();
       rafId = requestAnimationFrame(tick);
     };
 
@@ -237,6 +298,12 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     const onVisibility = () => syncLoop();
     document.addEventListener("visibilitychange", onVisibility);
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => applyTransformAndDiffusion())
+        : null;
+    ro?.observe(viewport);
+
     viewport.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerEnd);
@@ -245,12 +312,13 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
     viewport.addEventListener("mouseenter", onMouseEnter);
     viewport.addEventListener("mouseleave", onMouseLeave);
 
-    applyTransform();
+    applyTransformAndDiffusion();
     syncLoop();
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       io?.disconnect();
+      ro?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       viewport.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
@@ -260,18 +328,19 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       viewport.removeEventListener("mouseenter", onMouseEnter);
       viewport.removeEventListener("mouseleave", onMouseLeave);
     };
-  }, [events, speed, cardWidth, gap, prefersReducedMotion]);
+  }, [events, speed, cardWidth, gap, layoutSets.baseSetIndex, prefersReducedMotion]);
 
   return (
     <div className="w-full select-none">
+      {/* Focused 3-card viewport: full center card + half-diffused side cards */}
       <div
         ref={viewportRef}
-        aria-label="IEEE Events Carousel scrolling smoothly from right to left"
-        className="relative w-full overflow-hidden py-4 cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+        aria-label="IEEE Events Carousel showing centered spotlight card with diffused side cards moving from right to left"
+        className="relative max-w-[860px] mx-auto overflow-hidden py-5 cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.65)_10%,black_22%,black_78%,rgba(0,0,0,0.65)_90%,transparent_100%)]"
       >
         <div
           ref={trackRef}
-          className="flex items-stretch w-max will-change-transform px-2"
+          className="flex items-stretch w-max will-change-transform"
           style={{ gap: `${gap}px` }}
         >
           {renderedItems.map(({ evt, key }) => {
@@ -288,7 +357,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
                     onSelectRef.current(evt);
                   }
                 }}
-                className="relative shrink-0 w-[290px] sm:w-[330px] lg:w-[350px] h-[440px] sm:h-[465px] rounded-3xl p-4 bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-left transition-transform duration-300 hover:-translate-y-1.5 group focus:outline-none focus:ring-2 focus:ring-ieee-blue"
+                className="relative shrink-0 w-[260px] sm:w-[320px] h-[425px] sm:h-[455px] rounded-3xl p-4 bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-left transition-shadow duration-300 group focus:outline-none focus:ring-2 focus:ring-ieee-blue will-change-transform"
               >
                 <CardGlow className="z-20" />
 
@@ -345,7 +414,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       </div>
 
       {/* Controls & Interaction Hint */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 flex items-center justify-between gap-4">
+      <div className="max-w-[900px] mx-auto px-4 sm:px-6 mt-4 flex items-center justify-between gap-4">
         <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
           <Hand className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
           <span>Hover to pause · Drag or use arrows to scroll · Click any card for details</span>
