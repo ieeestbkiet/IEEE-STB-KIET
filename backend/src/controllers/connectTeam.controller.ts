@@ -50,7 +50,7 @@ const buildBrandedEmailHtml = (
       <div style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:20px; overflow:hidden; border:1px solid #d7e2f0; box-shadow:0 12px 32px rgba(0,45,98,0.08);">
         <div style="background:linear-gradient(135deg,#00629b,#0072ce); padding:24px 28px; color:#ffffff;">
           <p style="margin:0; font-size:11px; letter-spacing:2px; text-transform:uppercase; font-weight:700; opacity:0.85;">
-            IEEE Student Branch · KIET Group of Institutions
+            IEEE Student Branch (STB11398) · KIET Deemed to be University
           </p>
           <h1 style="margin:8px 0 0; font-size:20px; line-height:1.35; font-weight:800;">
             ${safeSubject}

@@ -192,6 +192,7 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
 
       // Branding
       { group: 'branding', key: 'branch_name', label: 'Official Branch Name', type: 'text' },
+      { group: 'branding', key: 'branch_id', label: 'Official IEEE Branch ID', type: 'text' },
       { group: 'branding', key: 'college_name', label: 'Official College Name', type: 'text' },
       { group: 'branding', key: 'logo_url', label: 'Branch Logo URL / Image', type: 'image' },
     ];

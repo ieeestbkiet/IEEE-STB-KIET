@@ -5,7 +5,7 @@ import { Footer } from '../components/Footer';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'IEEE Student Branch — KIET Group of Institutions',
+  title: 'IEEE Student Branch — KIET Deemed to be University',
   description: 'Official portfolio and management portal for the IEEE Student Branch',
   icons: {
     icon: '/logo.jpg',

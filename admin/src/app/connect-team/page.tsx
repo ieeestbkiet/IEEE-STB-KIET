@@ -897,7 +897,7 @@ export default function ConnectTeamPage() {
                 <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-md">
                   <div className="bg-gradient-to-r from-[#00629b] to-[#0072ce] p-5 text-white">
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-85">
-                      IEEE Student Branch · KIET Group of Institutions
+                      IEEE Student Branch (STB11398) · KIET Deemed to be University
                     </p>
                     <h3 className="text-base font-extrabold mt-1">
                       {emailSubject.trim() || 'Your Email Subject Will Appear Here'}

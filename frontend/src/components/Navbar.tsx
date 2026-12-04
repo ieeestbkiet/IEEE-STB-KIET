@@ -55,7 +55,8 @@ export const Navbar: React.FC = () => {
   const brandingContent = dict.branding || {};
 
   const brandTitle = brandingContent.branch_name || navbarContent.brand_title || 'IEEE Student Branch';
-  const collegeName = brandingContent.college_name || navbarContent.college_name || 'KIET Group of Institutions';
+  const branchId = brandingContent.branch_id || navbarContent.branch_id || 'STB11398';
+  const collegeName = brandingContent.college_name || navbarContent.college_name || 'KIET Deemed to be University';
   const logoUrl = brandingContent.logo_url || '/logo.jpg';
 
   const navLinks = [
@@ -87,8 +88,13 @@ export const Navbar: React.FC = () => {
               <span className="font-extrabold text-slate-800 text-base sm:text-lg tracking-tight block leading-tight group-hover:text-ieee-blue transition">
                 {brandTitle}
               </span>
+              {branchId && (
+                <span className="text-[10px] text-ieee-blue font-bold tracking-wider uppercase block leading-tight">
+                  Branch ID: {branchId}
+                </span>
+              )}
               {collegeName && (
-                <span className="text-[11px] text-slate-500 font-medium block">
+                <span className="text-[10.5px] sm:text-[11px] text-slate-500 font-medium block leading-tight">
                   {collegeName}
                 </span>
               )}

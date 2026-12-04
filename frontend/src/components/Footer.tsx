@@ -52,6 +52,7 @@ export const Footer: React.FC = () => {
   const brandingContent = dict.branding || {};
 
   const branchName = brandingContent.branch_name || footerContent.branch_name || '';
+  const branchId = brandingContent.branch_id || footerContent.branch_id || 'STB11398';
   const collegeName = brandingContent.college_name || footerContent.college_name || '';
   const departmentName = footerContent.department_name || '';
   const address = footerContent.address || '';
@@ -218,7 +219,9 @@ export const Footer: React.FC = () => {
               </div>
               <div>
                 <span className="font-extrabold text-slate-900 text-sm tracking-wide block">IEEE STB</span>
-                <span className="text-[10px] text-ieee-blue font-bold tracking-widest uppercase block">KIET Branch</span>
+                <span className="text-[10px] text-ieee-blue font-bold tracking-widest uppercase block">
+                  Branch ID: {branchId}
+                </span>
               </div>
             </div>
             {branchName || collegeName || departmentName ? (

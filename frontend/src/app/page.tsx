@@ -135,7 +135,7 @@ export default function HomePage() {
           headline={heroContent.headline || 'Empowering Technical Innovation & Leadership'}
           subtitle={
             heroContent.subtitle ||
-            'KIET Group of Institutions Student Branch. Driving excellence across research, engineering, and student development.'
+            'KIET Deemed to be University Student Branch. Driving excellence across research, engineering, and student development.'
           }
           primaryCta={heroContent.primary_cta || 'Explore Events'}
           onExploreClick={() => scrollToId('events')}
