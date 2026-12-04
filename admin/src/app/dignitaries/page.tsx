@@ -23,6 +23,7 @@ interface DignitaryItem {
   _id: string;
   name: string;
   designation: string;
+  academicTitle?: string;
   institution?: string;
   email?: string;
   photoUrl: string;
@@ -42,6 +43,7 @@ export default function DignitariesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [designation, setDesignation] = useState('');
+  const [academicTitle, setAcademicTitle] = useState('');
   const [institution, setInstitution] = useState('');
   const [email, setEmail] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
@@ -75,6 +77,7 @@ export default function DignitariesPage() {
     setEditingId(null);
     setName('');
     setDesignation('');
+    setAcademicTitle('');
     setInstitution('');
     setEmail('');
     setPhotoUrl('');
@@ -88,6 +91,7 @@ export default function DignitariesPage() {
     setEditingId(item._id);
     setName(item.name);
     setDesignation(item.designation);
+    setAcademicTitle(item.academicTitle || '');
     setInstitution(item.institution || '');
     setEmail(item.email || '');
     setPhotoUrl(item.photoUrl);
@@ -109,6 +113,7 @@ export default function DignitariesPage() {
       const payload = {
         name: name.trim(),
         designation: designation.trim(),
+        academicTitle: academicTitle.trim(),
         institution: institution.trim(),
         email: email.trim().toLowerCase(),
         photoUrl,
@@ -219,6 +224,9 @@ export default function DignitariesPage() {
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">{dig.name}</h3>
                       <p className="text-xs font-semibold text-ieee-blue">{dig.designation}</p>
+                      {dig.academicTitle && (
+                        <p className="text-[11px] font-medium text-slate-600">{dig.academicTitle}</p>
+                      )}
                       {dig.institution && (
                         <p className="text-[11px] text-slate-400">{dig.institution}</p>
                       )}
@@ -313,6 +321,19 @@ export default function DignitariesPage() {
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Academic Title / Position (Below Name)
+                  </label>
+                  <input
+                    type="text"
+                    value={academicTitle}
+                    onChange={(e) => setAcademicTitle(e.target.value)}
+                    placeholder="e.g. Associate Dean and Professor"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

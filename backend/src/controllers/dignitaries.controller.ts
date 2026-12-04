@@ -23,7 +23,7 @@ export const getAllDignitaries = async (req: AuthenticatedRequest, res: Response
 
 export const createDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { name, designation, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
+    const { name, designation, academicTitle, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
 
     if (!name || !designation) {
       return res.status(400).json({ success: false, message: 'Name and designation are required' });
@@ -32,7 +32,8 @@ export const createDignitary = async (req: AuthenticatedRequest, res: Response) 
     const dignitary = await Dignitary.create({
       name: name.trim(),
       designation: designation.trim(),
-      institution: institution || '',
+      academicTitle: academicTitle ? String(academicTitle).trim() : '',
+      institution: institution ? String(institution).trim() : '',
       email: email ? email.trim().toLowerCase() : '',
       photoUrl: photoUrl || '',
       quote: quote || '',
@@ -58,7 +59,7 @@ export const createDignitary = async (req: AuthenticatedRequest, res: Response) 
 export const updateDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, designation, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
+    const { name, designation, academicTitle, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
 
     const dignitary = await Dignitary.findById(id);
     if (!dignitary) {
@@ -67,7 +68,8 @@ export const updateDignitary = async (req: AuthenticatedRequest, res: Response) 
 
     if (name) dignitary.name = name.trim();
     if (designation) dignitary.designation = designation.trim();
-    if (institution !== undefined) dignitary.institution = institution;
+    if (academicTitle !== undefined) dignitary.academicTitle = String(academicTitle).trim();
+    if (institution !== undefined) dignitary.institution = String(institution).trim();
     if (email !== undefined) dignitary.email = email.trim().toLowerCase();
     if (photoUrl !== undefined) dignitary.photoUrl = photoUrl;
     if (quote !== undefined) dignitary.quote = quote;

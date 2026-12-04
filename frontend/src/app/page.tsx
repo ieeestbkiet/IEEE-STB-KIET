@@ -520,6 +520,11 @@ export default function HomePage() {
                         <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
                           {dig.name}
                         </h3>
+                        {dig.academicTitle && (
+                          <p className="text-xs font-semibold text-slate-700 leading-snug">
+                            {dig.academicTitle}
+                          </p>
+                        )}
                         {dig.institution && (
                           <p className="text-xs text-slate-500 font-medium leading-relaxed">
                             {dig.institution}
