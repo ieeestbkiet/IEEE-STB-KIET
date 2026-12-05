@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Calendar, ExternalLink, MapPin, Tag, X } from 'lucide-react';
+import { formatSafeDate, safeExternalUrl } from '../lib/format';
 
 interface EventModalProps {
   event: any | null;
@@ -12,6 +13,15 @@ interface EventModalProps {
  * Full-detail Neumorphic modal for inspecting an event summary and cover photo.
  */
 export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
+  useEffect(() => {
+    if (!event) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [event, onClose]);
+
   if (!event) return null;
 
   return (
@@ -58,7 +68,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ieee-blue">
             <Calendar className="w-3.5 h-3.5" />
-            <span>{new Date(event.eventDate).toLocaleDateString()}</span>
+            <span>{formatSafeDate(event.eventDate)}</span>
             <span className="px-2.5 py-0.5 rounded-full neu-pill text-[10px] uppercase tracking-wider text-slate-600">
               {event.status === 'past' ? 'Conducted' : event.status}
             </span>
@@ -83,7 +93,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
 
           {event.registrationLink && event.status !== 'past' && (
             <a
-              href={event.registrationLink}
+              href={safeExternalUrl(event.registrationLink)}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-3 rounded-xl text-xs font-bold text-white neu-btn-primary text-center flex items-center justify-center gap-2 transition shadow-md"

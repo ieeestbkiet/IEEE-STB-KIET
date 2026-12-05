@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { BookOpen, ExternalLink, Calendar, Search } from 'lucide-react';
+import { BookOpen, ExternalLink, Search } from 'lucide-react';
 import { fetcher } from '../../lib/api';
+import { asArray, safeExternalUrl } from '../../lib/format';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
@@ -11,15 +12,18 @@ import { CardGlow } from '../../components/CardGlow';
 export default function ResearchPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { data: papersRes, isLoading } = useSWR('/research', fetcher);
-  const papers = papersRes?.data || [];
+  const papers = asArray(papersRes?.data);
 
   const filtered = papers.filter((p: any) => {
     if (!searchTerm.trim()) return true;
     const term = searchTerm.toLowerCase();
+    const authorMatch = Array.isArray(p.authors)
+      ? p.authors.some((a: any) => String(a || '').toLowerCase().includes(term))
+      : String(p.authors || '').toLowerCase().includes(term);
     return (
-      p.title?.toLowerCase().includes(term) ||
-      p.venue?.toLowerCase().includes(term) ||
-      p.authors?.some((a: string) => a.toLowerCase().includes(term))
+      String(p.title || '').toLowerCase().includes(term) ||
+      String(p.venue || '').toLowerCase().includes(term) ||
+      authorMatch
     );
   });
 

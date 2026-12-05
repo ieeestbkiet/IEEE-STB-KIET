@@ -213,6 +213,7 @@ export const ExpertTalksWorkspace: React.FC = () => {
     } catch (err: any) {
       setUploadErr(err.message || 'Video upload failed');
     } finally {
+      e.target.value = '';
       setUploadingVideo(false);
     }
   };

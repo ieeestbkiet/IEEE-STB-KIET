@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware';
 import { requireSuperAdmin } from '../middleware/rbacMiddleware';
+import { createRateLimiter } from '../middleware/rateLimit';
 import {
   adminCredentialLogin,
   getMe,
@@ -12,8 +13,13 @@ import {
 } from '../controllers/auth.controller';
 
 const router = Router();
+const adminLoginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many Super Admin login attempts. Please wait 15 minutes and try again.',
+});
 
-router.post('/admin-login', adminCredentialLogin);
+router.post('/admin-login', adminLoginLimiter, adminCredentialLogin);
 router.get('/me', authenticate, getMe);
 router.post('/sync', authenticate, syncUser);
 

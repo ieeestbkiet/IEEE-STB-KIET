@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, Plus, Edit2, Trash2, Loader2, Save, MapPin } from 'lucide-react';
 import { api } from '../../lib/api';
+import { asArray, toLocalDatetimeInput } from '../../lib/format';
 import { useAuth } from '../../context/AuthContext';
 import {
   DashboardModal,
@@ -29,6 +30,7 @@ export const EventsWorkspace: React.FC = () => {
   const canCreate = isSuperAdmin || hasPermission('events', 'create');
   const canEdit = isSuperAdmin || hasPermission('events', 'edit');
   const canDelete = isSuperAdmin || hasPermission('events', 'delete');
+  const canPublish = isSuperAdmin || hasPermission('events', 'publish');
 
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ export const EventsWorkspace: React.FC = () => {
     try {
       const res = await api.get('/events/admin/all');
       if (res.success && res.data) {
-        setEvents(res.data);
+        setEvents(asArray(res.data));
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load events');
@@ -71,12 +73,12 @@ export const EventsWorkspace: React.FC = () => {
     setTitle('');
     setDescription('');
     setCoverImage('');
-    setEventDate(new Date().toISOString().substring(0, 16));
+    setEventDate(toLocalDatetimeInput());
     setVenue('KIET Auditorium');
     setMode('offline');
     setRegistrationLink('');
     setStatus('upcoming');
-    setIsPublished(true);
+    setIsPublished(canPublish);
     setModalOpen(true);
   };
 
@@ -85,7 +87,7 @@ export const EventsWorkspace: React.FC = () => {
     setTitle(item.title);
     setDescription(item.description);
     setCoverImage(item.coverImage);
-    setEventDate(item.eventDate ? new Date(item.eventDate).toISOString().substring(0, 16) : '');
+    setEventDate(item.eventDate ? toLocalDatetimeInput(item.eventDate) : '');
     setVenue(item.venue || '');
     setMode(item.mode || 'offline');
     setRegistrationLink(item.registrationLink || '');
@@ -348,15 +350,17 @@ export const EventsWorkspace: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isPublished}
-              onChange={(e) => setIsPublished(e.target.checked)}
-              className="rounded text-ieee-blue"
-            />
-            <span>Visible on public Events &amp; Home carousel</span>
-          </label>
+          {canPublish && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPublished}
+                onChange={(e) => setIsPublished(e.target.checked)}
+                className="rounded text-ieee-blue"
+              />
+              <span>Visible on public Events &amp; Home carousel</span>
+            </label>
+          )}
 
           <div className="pt-3 border-t border-slate-300/40 flex justify-end gap-2">
             <button

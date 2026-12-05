@@ -30,8 +30,17 @@ interface SocialPostItem {
   isPublished: boolean;
 }
 
+const toLocalDatetimeInput = (value?: string | Date | null): string => {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+};
+
 export default function SocialMediaHeadPage() {
-  const { isSuperAdmin, hasPermission } = useAuth();
+  const { isSuperAdmin, hasPermission, user, loading: authLoading } = useAuth();
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,10 +58,11 @@ export default function SocialMediaHeadPage() {
 
   const fetchPosts = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/social/admin/all');
       if (res.success && res.data) {
-        setPosts(res.data);
+        setPosts(Array.isArray(res.data) ? res.data : []);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to fetch social posts');
@@ -62,8 +72,10 @@ export default function SocialMediaHeadPage() {
   };
 
   useEffect(() => {
-    fetchPosts();
-  }, []);
+    if (!authLoading && user) {
+      fetchPosts();
+    }
+  }, [authLoading, user]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -71,7 +83,7 @@ export default function SocialMediaHeadPage() {
     setImageUrl('');
     setPostUrl('');
     setPlatform('instagram');
-    setPostedAt(new Date().toISOString().substring(0, 16));
+    setPostedAt(toLocalDatetimeInput());
     setIsPublished(true);
     setIsModalOpen(true);
   };
@@ -82,7 +94,7 @@ export default function SocialMediaHeadPage() {
     setImageUrl(item.imageUrl);
     setPostUrl(item.postUrl);
     setPlatform(item.platform);
-    setPostedAt(item.postedAt ? new Date(item.postedAt).toISOString().substring(0, 16) : '');
+    setPostedAt(item.postedAt ? toLocalDatetimeInput(item.postedAt) : '');
     setIsPublished(item.isPublished);
     setIsModalOpen(true);
   };
@@ -317,6 +329,29 @@ export default function SocialMediaHeadPage() {
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-500"
                     />
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Post Timestamp
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={postedAt}
+                      onChange={(e) => setPostedAt(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-5">
+                    <input
+                      type="checkbox"
+                      checked={isPublished}
+                      onChange={(e) => setIsPublished(e.target.checked)}
+                      className="rounded text-pink-600 focus:ring-pink-500"
+                    />
+                    <span>Published on Public Social Hub</span>
+                  </label>
                 </div>
 
                 <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">

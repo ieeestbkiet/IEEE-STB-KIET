@@ -200,14 +200,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const role = (user?.roleId as RoleData) || null;
 
-  const hasPermission = (section: string, action: keyof SectionPermissions = 'view'): boolean => {
+  const hasPermission = (_section: string, _action: keyof SectionPermissions = 'view'): boolean => {
     if (!user || !isSuperAdmin) return false;
-    if (isSuperAdmin) return true;
-    if (!role || !role.permissions) return false;
-
-    const sectionPerm = role.permissions[section];
-    if (!sectionPerm) return false;
-    return Boolean(sectionPerm[action]);
+    return true;
   };
 
   return (

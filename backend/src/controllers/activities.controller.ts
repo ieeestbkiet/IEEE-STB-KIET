@@ -2,12 +2,13 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Activity } from '../models/Activity';
 import { logAudit } from '../utils/auditLogger';
+import { clampPositiveInt, isValidObjectId } from '../utils/queryUtils';
 
 export const getPublicActivities = async (req: Request, res: Response) => {
   try {
     const { limit } = req.query;
     const query = Activity.find({ isPublished: true }).sort({ date: -1 });
-    if (limit) query.limit(Number(limit));
+    if (limit) query.limit(clampPositiveInt(limit, 50, 1, 200));
 
     const activities = await query.exec();
     return res.status(200).json({ success: true, data: activities });
@@ -25,10 +26,14 @@ export const getAllActivities = async (req: AuthenticatedRequest, res: Response)
   }
 };
 
-export const getActivityById = async (req: Request, res: Response) => {
+export const getActivityById = async (req: AuthenticatedRequest, res: Response) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Activity not found' });
+    }
     const activity = await Activity.findById(req.params.id);
-    if (!activity) {
+    const isStaff = Boolean(req.user?.isSuperAdmin || req.user?.role);
+    if (!activity || (!activity.isPublished && !isStaff)) {
       return res.status(404).json({ success: false, message: 'Activity not found' });
     }
     return res.status(200).json({ success: true, data: activity });

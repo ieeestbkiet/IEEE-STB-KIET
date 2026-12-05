@@ -2,15 +2,16 @@
 
 import React from 'react';
 import useSWR from 'swr';
-import { Share2, ExternalLink, Instagram, Linkedin, Sparkles } from 'lucide-react';
+import { Share2, ExternalLink, Instagram, Linkedin, Globe } from 'lucide-react';
 import { fetcher } from '../../lib/api';
+import { asArray, safeExternalUrl } from '../../lib/format';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
 
 export default function SocialPage() {
   const { data: socialRes, isLoading } = useSWR('/social', fetcher);
-  const posts = socialRes?.data || [];
+  const posts = asArray(socialRes?.data);
 
   return (
     <div className="py-16 bg-[#e8edf5] min-h-screen">
@@ -41,17 +42,25 @@ export default function SocialPage() {
                 <CardGlow />
                 <div>
                   <div className="h-64 w-full rounded-t-3xl bg-[#e8edf5] overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={post.imageUrl}
-                      alt={post.caption}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
+                    {post.imageUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={post.imageUrl}
+                        alt={post.caption}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400">
+                        <Share2 className="w-8 h-8" />
+                      </div>
+                    )}
                     <span className="absolute top-3 right-3 neu-card-sm bg-[#e8edf5]/90 backdrop-blur-sm border border-white/80 text-slate-800 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow flex items-center gap-1.5">
                       {post.platform === 'instagram' ? (
                         <Instagram className="w-3 h-3 text-pink-600" />
-                      ) : (
+                      ) : post.platform === 'linkedin' ? (
                         <Linkedin className="w-3 h-3 text-blue-600" />
+                      ) : (
+                        <Globe className="w-3 h-3 text-ieee-blue" />
                       )}
                       <span>{post.platform}</span>
                     </span>
@@ -66,10 +75,10 @@ export default function SocialPage() {
 
                 <div className="p-5 pt-0">
                   <a
-                    href={post.postUrl}
+                    href={safeExternalUrl(post.postUrl)}
                     target="_blank"
                     rel="noreferrer"
-                    className="neu-btn w-full py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark text-center block transition flex items-center justify-center gap-1.5"
+                    className="neu-btn w-full py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark text-center transition flex items-center justify-center gap-1.5"
                   >
                     <span>View Original Post</span>
                     <ExternalLink className="w-3 h-3" />

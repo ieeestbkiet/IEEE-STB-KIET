@@ -107,10 +107,11 @@ export function SpotlightCarousel<T>({
   }, [items.length, cardWidth, gap]);
 
   const renderedItems = useMemo(() => {
-    if (items.length === 0) return [];
+    const safeItems = Array.isArray(items) ? items : [];
+    if (safeItems.length === 0) return [];
     const list: { item: T; cloneKey: string }[] = [];
     for (let r = 0; r < layoutSets.repeats; r++) {
-      for (const item of items) {
+      for (const item of safeItems) {
         list.push({ item, cloneKey: `${r}-${getKey(item)}` });
       }
     }

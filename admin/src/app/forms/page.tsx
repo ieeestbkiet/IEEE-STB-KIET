@@ -80,6 +80,7 @@ export default function CustomFormsManagerPage() {
   const [formIsActive, setFormIsActive] = useState(true);
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [fields, setFields] = useState<CustomFormField[]>([]);
+  const [rawOptionsMap, setRawOptionsMap] = useState<Record<string, string>>({});
   const [savingForm, setSavingForm] = useState(false);
 
   const canCreate = isSuperAdmin || hasPermission('recruitment', 'create');
@@ -109,12 +110,14 @@ export default function CustomFormsManagerPage() {
 
   const fetchSubmissions = async (formId: string) => {
     setLoadingSubs(true);
+    setSubmissions([]);
     try {
       const res = await api.get(`/forms/${formId}/submissions`);
       if (res.success && res.data) {
-        setSubmissions(res.data.submissions || []);
+        setSubmissions(Array.isArray(res.data.submissions) ? res.data.submissions : []);
       }
     } catch (err: any) {
+      setSubmissions([]);
       setStatusBanner({ type: 'err', text: err.message || 'Failed to fetch registrations.' });
     } finally {
       setLoadingSubs(false);
@@ -235,6 +238,7 @@ export default function CustomFormsManagerPage() {
     setSuccessMsg('Thank you! Your registration has been recorded successfully.');
     setFormIsActive(true);
     setAllowMultiple(false);
+    setRawOptionsMap({});
     setFields(tpl.fields.map((f) => ({ ...f, id: makeFieldId(), options: [...(f.options || [])] })));
     setBuilderOpen(true);
   };
@@ -245,6 +249,7 @@ export default function CustomFormsManagerPage() {
     setFormCategory(tpl.category);
     setFormDescription(tpl.description);
     setSubmitBtnLabel(tpl.submitButtonLabel);
+    setRawOptionsMap({});
     setFields(tpl.fields.map((f) => ({ ...f, id: makeFieldId(), options: [...(f.options || [])] })));
   };
 
@@ -257,6 +262,7 @@ export default function CustomFormsManagerPage() {
     setSuccessMsg(form.successMessage || 'Thank you! Your registration has been recorded.');
     setFormIsActive(Boolean(form.isActive));
     setAllowMultiple(Boolean(form.allowMultipleSubmissions));
+    setRawOptionsMap({});
     setFields(
       form.fields.map((f) => ({
         ...f,
@@ -411,10 +417,13 @@ export default function CustomFormsManagerPage() {
   };
 
   const handleCopyShareLink = (slug: string) => {
-    const base =
-      process.env.NEXT_PUBLIC_FRONTEND_URL?.trim().replace(/\/+$/, '') || DEFAULT_PUBLIC_SITE_URL;
-    const shareUrl = `${base}/forms?slug=${slug}`;
-    navigator.clipboard.writeText(shareUrl).catch(() => {});
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const envBase = process.env.NEXT_PUBLIC_FRONTEND_URL?.trim().replace(/\/+$/, '');
+    const base = isLocal ? envBase || 'http://localhost:3000' : envBase || DEFAULT_PUBLIC_SITE_URL;
+    const shareUrl = `${base}/forms?form=${encodeURIComponent(slug)}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
     setCopiedSlug(slug);
     setTimeout(() => setCopiedSlug(null), 2000);
   };
@@ -1101,15 +1110,17 @@ export default function CustomFormsManagerPage() {
                           {field.type === 'select' && (
                             <input
                               type="text"
-                              value={(field.options || []).join(', ')}
-                              onChange={(e) =>
+                              value={rawOptionsMap[field.id] ?? (field.options || []).join(', ')}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                setRawOptionsMap((prev) => ({ ...prev, [field.id]: raw }));
                                 updateField(field.id, {
-                                  options: e.target.value
+                                  options: raw
                                     .split(',')
                                     .map((s) => s.trim())
                                     .filter(Boolean),
-                                })
-                              }
+                                });
+                              }}
                               placeholder="Options comma-separated (e.g. CSE, IT, ECE)"
                               className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-700"
                             />

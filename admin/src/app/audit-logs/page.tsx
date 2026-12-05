@@ -28,28 +28,36 @@ interface AuditLogItem {
 }
 
 export default function AuditLogsPage() {
-  const { isSuperAdmin, hasPermission } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string>('all');
   const [selectedAction, setSelectedAction] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
 
   // Detail Modal
   const [activeLog, setActiveLog] = useState<AuditLogItem | null>(null);
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (targetPage = page) => {
     setLoading(true);
+    setError(null);
     try {
-      let query = '';
       const params = new URLSearchParams();
       if (selectedSection !== 'all') params.append('section', selectedSection);
       if (selectedAction !== 'all') params.append('action', selectedAction);
-      if (params.toString()) query = `?${params.toString()}`;
+      params.append('page', String(targetPage));
+      params.append('limit', '50');
 
-      const res = await api.get(`/audit-logs${query}`);
+      const res = await api.get(`/audit-logs?${params.toString()}`);
       if (res.success && res.data) {
-        setLogs(res.data);
+        setLogs(Array.isArray(res.data) ? res.data : []);
+        if (res.pagination) {
+          setTotalPages(Math.max(1, Number(res.pagination.totalPages || 1)));
+          setTotalRecords(Number(res.pagination.total || 0));
+        }
       }
     } catch (err: any) {
       setError(err.message || 'Failed to fetch audit logs');
@@ -59,8 +67,11 @@ export default function AuditLogsPage() {
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, [selectedSection, selectedAction]);
+    if (!authLoading && user) {
+      fetchLogs(page);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user, selectedSection, selectedAction, page]);
 
   const getActionBadge = (action: string) => {
     switch (action) {
@@ -70,6 +81,10 @@ export default function AuditLogsPage() {
         return 'bg-blue-50 text-ieee-blue border-blue-200';
       case 'DELETE':
         return 'bg-red-50 text-red-700 border-red-200';
+      case 'PUBLISH':
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'LOGIN':
+        return 'bg-cyan-50 text-cyan-700 border-cyan-200';
       case 'TOGGLE_DRIVE':
         return 'bg-amber-50 text-amber-700 border-amber-200';
       default:
@@ -96,14 +111,23 @@ export default function AuditLogsPage() {
           <div className="flex items-center gap-2">
             <select
               value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
+              onChange={(e) => {
+                setSelectedSection(e.target.value);
+                setPage(1);
+              }}
               className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 bg-white"
             >
               <option value="all">All Sections</option>
               <option value="site_content">Site Content</option>
               <option value="section_config">Section Config</option>
+              <option value="dignitaries">Dignitaries</option>
+              <option value="members">Members &amp; Team</option>
               <option value="events">Events</option>
-              <option value="recruitment">Recruitment</option>
+              <option value="expert_talks">Expert Talks</option>
+              <option value="research_papers">Research Papers</option>
+              <option value="social_posts">Social Posts</option>
+              <option value="sponsors">Sponsors</option>
+              <option value="recruitment">Forms &amp; Recruitment</option>
               <option value="connect_team">Connect with Team</option>
               <option value="connect_team_email">KIET Email Engine</option>
               <option value="subadmins">Sub-Admins</option>
@@ -112,13 +136,18 @@ export default function AuditLogsPage() {
 
             <select
               value={selectedAction}
-              onChange={(e) => setSelectedAction(e.target.value)}
+              onChange={(e) => {
+                setSelectedAction(e.target.value);
+                setPage(1);
+              }}
               className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 bg-white"
             >
               <option value="all">All Actions</option>
               <option value="CREATE">CREATE</option>
               <option value="UPDATE">UPDATE</option>
               <option value="DELETE">DELETE</option>
+              <option value="PUBLISH">PUBLISH</option>
+              <option value="LOGIN">LOGIN</option>
               <option value="TOGGLE_DRIVE">TOGGLE_DRIVE</option>
             </select>
           </div>
@@ -193,6 +222,31 @@ export default function AuditLogsPage() {
                 ))}
               </tbody>
             </table>
+            {totalPages > 1 && (
+              <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+                <span>
+                  Page <strong>{page}</strong> of <strong>{totalPages}</strong> ({totalRecords} logs)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-3 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

@@ -21,12 +21,17 @@ export const uploadToCloudinary = async (
   folder: string = 'general',
   resourceType: 'image' | 'raw' | 'video' | 'auto' = 'auto'
 ): Promise<{ secure_url: string; public_id: string }> => {
+  const safeFolder =
+    String(folder || 'general')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 64) || 'general';
+
   // If Cloudinary is configured, use it
   if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY) {
     return new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: `ieee-stb/${folder}`,
+          folder: `ieee-stb/${safeFolder}`,
           resource_type: resourceType,
         },
         (error, result) => {
@@ -45,7 +50,7 @@ export const uploadToCloudinary = async (
   }
 
   // Local storage fallback for seamless exploration
-  const uploadsDir = path.join(process.cwd(), 'uploads', folder);
+  const uploadsDir = path.join(process.cwd(), 'uploads', safeFolder);
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
@@ -56,7 +61,7 @@ export const uploadToCloudinary = async (
   fs.writeFileSync(filepath, buffer);
 
   const port = process.env.PORT || 5000;
-  const localUrl = `http://localhost:${port}/uploads/${folder}/${filename}`;
+  const localUrl = `http://localhost:${port}/uploads/${safeFolder}/${filename}`;
 
   return {
     secure_url: localUrl,

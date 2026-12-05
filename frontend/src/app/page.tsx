@@ -15,6 +15,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
+import { asArray, safeExternalUrl } from '../lib/format';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyState } from '../components/EmptyState';
 import { HeroScrollShowcase } from '../components/HeroScrollShowcase';
@@ -59,7 +60,7 @@ export default function HomePage() {
   const dict = contentData?.dictionary || {};
   const heroContent = dict.hero || {};
 
-  const sectionsList = sectionsData?.data || [];
+  const sectionsList = asArray(sectionsData?.data);
   const sectionMap = useMemo(() => {
     const map = new Map<string, any>();
     sectionsList.forEach((s: any) => map.set(s.sectionKey, s));
@@ -78,21 +79,21 @@ export default function HomePage() {
     sectionMap.get(key)?.subtitle || defaultSub;
 
   // Derived data lists
-  const upcomingEvents = upcomingEventsRes?.data || [];
-  const pastEvents = pastEventsRes?.data || [];
+  const upcomingEvents = asArray(upcomingEventsRes?.data);
+  const pastEvents = asArray(pastEventsRes?.data);
   const events = upcomingEvents.length > 0 ? upcomingEvents : pastEvents;
   const showingUpcoming = upcomingEvents.length > 0;
 
-  const socialPosts = socialRes?.data || [];
-  const coreTeam = membersRes?.grouped?.core_team || [];
+  const socialPosts = asArray(socialRes?.data);
+  const coreTeam = asArray(membersRes?.grouped?.core_team);
   const regularMembers = [
-    ...(membersRes?.grouped?.regular_member || []),
-    ...(membersRes?.grouped?.content_member || []),
+    ...asArray(membersRes?.grouped?.regular_member),
+    ...asArray(membersRes?.grouped?.content_member),
   ];
 
-  const papers = (researchRes?.data || []).slice(0, 3);
-  const sponsors = sponsorsRes?.data || [];
-  const dignitaries = dignitariesRes?.data || [];
+  const papers = asArray(researchRes?.data).slice(0, 3);
+  const sponsors = asArray(sponsorsRes?.data);
+  const dignitaries = asArray(dignitariesRes?.data);
 
   const scrollToId = (id: string) => {
     const el = document.getElementById(id);
@@ -411,7 +412,7 @@ export default function HomePage() {
 
                       {paper.paperUrl && (
                         <a
-                          href={paper.paperUrl}
+                          href={safeExternalUrl(paper.paperUrl)}
                           target="_blank"
                           rel="noreferrer"
                           className="neu-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark transition"
@@ -480,7 +481,7 @@ export default function HomePage() {
                     <ScrollReveal key={sp._id} variant="fade-up" delay={(idx % 4) * 70}>
                       {sp.websiteUrl ? (
                         <a
-                          href={sp.websiteUrl}
+                          href={safeExternalUrl(sp.websiteUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-block focus:outline-none"

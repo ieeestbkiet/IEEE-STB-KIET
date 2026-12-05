@@ -2,17 +2,25 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { ResearchPaper } from '../models/ResearchPaper';
 import { logAudit } from '../utils/auditLogger';
+import { escapeRegex } from '../utils/queryUtils';
 
 export const getPublicPapers = async (req: Request, res: Response) => {
   try {
     const { year, search } = req.query;
     const filter: any = { isPublished: true };
-    if (year) filter.year = Number(year);
-    if (search) {
+    if (year !== undefined && String(year).trim() !== '') {
+      const parsedYear = Number(year);
+      if (!Number.isInteger(parsedYear)) {
+        return res.status(400).json({ success: false, message: 'Year filter must be a valid integer' });
+      }
+      filter.year = parsedYear;
+    }
+    if (search && String(search).trim()) {
+      const safeSearch = escapeRegex(String(search).trim());
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { authors: { $regex: search, $options: 'i' } },
-        { venue: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { authors: { $regex: safeSearch, $options: 'i' } },
+        { venue: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -36,18 +44,22 @@ export const createPaper = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { title, authors, venue, year, abstract, paperUrl, doi, isPublished } = req.body;
 
-    if (!title || !authors || !venue || !year) {
+    const cleanedAuthors = (Array.isArray(authors) ? authors : [authors])
+      .map((a: any) => String(a || '').trim())
+      .filter(Boolean);
+    const parsedYear = Number(year);
+    if (!title?.trim() || cleanedAuthors.length === 0 || !venue?.trim() || !Number.isInteger(parsedYear)) {
       return res.status(400).json({
         success: false,
-        message: 'Title, authors, venue, and year are required',
+        message: 'Title, at least one author, venue, and valid numeric year are required',
       });
     }
 
     const paper = await ResearchPaper.create({
       title: title.trim(),
-      authors: Array.isArray(authors) ? authors : [authors],
+      authors: cleanedAuthors,
       venue: venue.trim(),
-      year: Number(year),
+      year: parsedYear,
       abstract: abstract || '',
       paperUrl: paperUrl || '',
       doi: doi || '',

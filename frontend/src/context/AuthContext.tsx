@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -65,24 +65,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const authActionInFlightRef = useRef(false);
 
-  const fetchProfile = async (): Promise<UserProfile | null> => {
+  const fetchProfile = async (throwOnError = false): Promise<UserProfile | null> => {
     try {
       const res = await api.get('/auth/me');
       if (res.success && res.data) {
         setUser(res.data);
         return res.data;
       }
+      if (throwOnError) {
+        throw new Error(res.message || 'Unable to verify your member profile.');
+      }
       return null;
     } catch (err: any) {
-      const msg = err.message || '';
-      if (msg.includes('not a registered member') || err.status === 403) {
+      const msg = String(err.message || '');
+      if (msg.includes('deactivated') || msg.includes('not a registered member')) {
         await fbSignOut(auth).catch(() => {});
         setUser(null);
         setFbUser(null);
-        throw new Error('You are not a registered member of IEEE STB. Only verified members can access this portal.');
+        throw new Error(msg);
+      }
+      if (err.status === 403) {
+        await fbSignOut(auth).catch(() => {});
+        setUser(null);
+        setFbUser(null);
+        throw new Error(
+          msg || 'You are not a registered member of IEEE STB. Only verified members can access this portal.'
+        );
       }
       setUser(null);
+      if (throwOnError) {
+        throw err;
+      }
       return null;
     }
   };
@@ -91,10 +106,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setFbUser(currentUser);
       if (currentUser) {
-        try {
-          await fetchProfile();
-        } catch {
-          // If rejected by member gate, state is reset
+        if (!authActionInFlightRef.current) {
+          try {
+            await fetchProfile(false);
+          } catch {
+            // Handled safely inside fetchProfile
+          }
         }
       } else {
         setUser(null);
@@ -107,50 +124,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, pass: string) => {
     setLoading(true);
+    authActionInFlightRef.current = true;
     try {
       await signInWithEmailAndPassword(auth, email, pass);
-      await fetchProfile();
+      await fetchProfile(true);
     } catch (err: any) {
       await fbSignOut(auth).catch(() => {});
       setUser(null);
       setFbUser(null);
       throw err;
     } finally {
+      authActionInFlightRef.current = false;
       setLoading(false);
     }
   };
 
   const register = async (email: string, pass: string, name: string) => {
     setLoading(true);
+    authActionInFlightRef.current = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, { displayName: name });
-      // Sync user into Mongo (verifies member status)
+      // Sync user into Mongo (verifies member status cleanly without concurrent onAuthStateChanged race)
       await api.post('/auth/sync', { name });
-      await fetchProfile();
+      await fetchProfile(true);
     } catch (err: any) {
       await fbSignOut(auth).catch(() => {});
       setUser(null);
       setFbUser(null);
       throw err;
     } finally {
+      authActionInFlightRef.current = false;
       setLoading(false);
     }
   };
 
   const loginWithGoogle = async () => {
     setLoading(true);
+    authActionInFlightRef.current = true;
     try {
       const provider = new GoogleAuthProvider();
       const cred = await signInWithPopup(auth, provider);
       await api.post('/auth/sync', { name: cred.user.displayName || '' });
-      await fetchProfile();
+      await fetchProfile(true);
     } catch (err: any) {
       await fbSignOut(auth).catch(() => {});
       setUser(null);
       setFbUser(null);
       throw err;
     } finally {
+      authActionInFlightRef.current = false;
       setLoading(false);
     }
   };

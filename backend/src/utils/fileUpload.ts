@@ -21,7 +21,11 @@ const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilt
   if (allowedMimeTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error(`Unsupported file type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF, SVG, PDF, MP4, WEBM, MOV.`));
+    const err: any = new Error(
+      `Unsupported file type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF, SVG, PDF, MP4, WEBM, MOV.`
+    );
+    err.status = 400;
+    cb(err);
   }
 };
 

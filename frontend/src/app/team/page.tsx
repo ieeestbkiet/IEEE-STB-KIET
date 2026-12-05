@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { fetcher } from '../../lib/api';
+import { asArray } from '../../lib/format';
 import { EmptyState } from '../../components/EmptyState';
 import { CoreLeadCard, RegularMemberCard } from '../../components/TeamCards';
 import { CardGlow } from '../../components/CardGlow';
@@ -24,11 +25,11 @@ export default function TeamPage() {
     regular_member: [],
   };
 
-  const coreTeam = grouped.core_team || [];
+  const coreTeam = asArray(grouped.core_team);
   // Merge regular_member and any legacy content_member into regularMembers
   const regularMembers = [
-    ...(grouped.regular_member || []),
-    ...(grouped.content_member || []),
+    ...asArray(grouped.regular_member),
+    ...asArray(grouped.content_member),
   ];
 
   const filteredCore = coreTeam.filter((m: any) => {

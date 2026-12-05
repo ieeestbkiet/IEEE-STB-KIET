@@ -47,16 +47,25 @@ const allowedOrigins = [
   'http://localhost:3001',
   process.env.FRONTEND_URL,
   process.env.ADMIN_URL,
-].filter(Boolean) as string[];
+]
+  .filter(Boolean)
+  .map((o) => String(o).replace(/\/+$/, ''));
+
+const isAllowedCorsOrigin = (origin: string): boolean => {
+  const normalized = origin.replace(/\/+$/, '');
+  if (allowedOrigins.includes(normalized) || allowedOrigins.includes('*')) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) return true;
+  return false;
+};
 
 app.use(
   cors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      // Allow requests with no origin (mobile apps, curl, etc.) or matching allowed origins
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      if (!origin || isAllowedCorsOrigin(origin) || process.env.NODE_ENV !== 'production') {
         callback(null, true);
       } else {
-        callback(null, true); // Allow during development to prevent CORS lockouts
+        callback(new Error(`Origin ${origin} is not allowed by CORS`));
       }
     },
     credentials: true,
@@ -137,7 +146,13 @@ app.use('/api/upload', uploadRoutes);
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   console.error('Unhandled Server Error:', err);
-  res.status(err.status || 500).json({
+  const status =
+    err.code === 'LIMIT_FILE_SIZE'
+      ? 413
+      : err.name === 'MulterError' || err.name === 'ValidationError' || err.name === 'CastError'
+      ? 400
+      : err.status || 500;
+  res.status(status).json({
     success: false,
     message: err.message || 'An unexpected internal server error occurred',
     error: process.env.NODE_ENV === 'production' ? undefined : err.stack,

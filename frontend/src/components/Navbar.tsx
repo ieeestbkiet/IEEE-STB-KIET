@@ -75,7 +75,12 @@ export const Navbar: React.FC = () => {
     : 'sticky top-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all';
 
   return (
-    <header className={headerPositionClass}>
+    <header
+      aria-hidden={isHome && !scrolledDown ? true : undefined}
+      // @ts-expect-error inert boolean attribute supported in modern browsers
+      inert={isHome && !scrolledDown ? '' : undefined}
+      className={headerPositionClass}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Brand in tactile well */}

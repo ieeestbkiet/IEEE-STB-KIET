@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware';
-import { requirePermission } from '../middleware/rbacMiddleware';
+import { requirePermission, requireVerifiedMember } from '../middleware/rbacMiddleware';
 import {
   getMyCertificates,
   verifyCertificate,
@@ -12,7 +12,7 @@ import {
 const router = Router();
 
 // Member Dashboard: certificates & participations
-router.get('/my', authenticate, getMyCertificates);
+router.get('/my', authenticate, requireVerifiedMember, getMyCertificates);
 
 // Public verification
 router.get('/verify/:credentialId', verifyCertificate);

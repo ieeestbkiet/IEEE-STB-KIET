@@ -2,6 +2,12 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Event } from '../models/Event';
 import { logAudit } from '../utils/auditLogger';
+import {
+  clampPositiveInt,
+  escapeRegex,
+  isValidObjectId,
+  parseValidDate,
+} from '../utils/queryUtils';
 
 export const getPublicEvents = async (req: Request, res: Response) => {
   try {
@@ -11,7 +17,7 @@ export const getPublicEvents = async (req: Request, res: Response) => {
 
     const sortDirection = status === 'upcoming' ? 1 : -1;
     const query = Event.find(filter).sort({ eventDate: sortDirection });
-    if (limit) query.limit(Number(limit));
+    if (limit) query.limit(clampPositiveInt(limit, 50, 1, 200));
 
     const events = await query.exec();
     return res.status(200).json({ success: true, data: events });
@@ -25,11 +31,12 @@ export const getAllEvents = async (req: AuthenticatedRequest, res: Response) => 
     const { status, search } = req.query;
     const filter: any = {};
     if (status) filter.status = status;
-    if (search) {
+    if (search && String(search).trim()) {
+      const safeSearch = escapeRegex(String(search).trim());
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { venue: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
+        { venue: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -40,10 +47,14 @@ export const getAllEvents = async (req: AuthenticatedRequest, res: Response) => 
   }
 };
 
-export const getEventById = async (req: Request, res: Response) => {
+export const getEventById = async (req: AuthenticatedRequest, res: Response) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
     const event = await Event.findById(req.params.id);
-    if (!event) {
+    const isStaff = Boolean(req.user?.isSuperAdmin || req.user?.role);
+    if (!event || (!event.isPublished && !isStaff)) {
       return res.status(404).json({ success: false, message: 'Event not found' });
     }
     return res.status(200).json({ success: true, data: event });
@@ -74,12 +85,21 @@ export const createEvent = async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
+    const parsedDate = parseValidDate(eventDate);
+    if (!parsedDate) {
+      return res.status(400).json({ success: false, message: 'Invalid eventDate provided' });
+    }
+    const parsedEndDate = endDate ? parseValidDate(endDate) : null;
+    if (endDate && !parsedEndDate) {
+      return res.status(400).json({ success: false, message: 'Invalid endDate provided' });
+    }
+
     const event = await Event.create({
       title: title.trim(),
       description,
       coverImage: coverImage || '',
-      eventDate: new Date(eventDate),
-      endDate: endDate ? new Date(endDate) : undefined,
+      eventDate: parsedDate,
+      endDate: parsedEndDate || undefined,
       venue: venue || 'Campus Auditorium',
       mode: mode || 'offline',
       registrationLink: registrationLink || '',
@@ -102,6 +122,9 @@ export const createEvent = async (req: AuthenticatedRequest, res: Response) => {
 export const updateEvent = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
     const {
       title,
       description,

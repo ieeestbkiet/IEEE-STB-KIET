@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Member } from '../models/Member';
 import { logAudit } from '../utils/auditLogger';
+import { escapeRegex } from '../utils/queryUtils';
 
 export const getPublicMembers = async (req: Request, res: Response) => {
   try {
@@ -31,11 +32,12 @@ export const getAllMembers = async (req: AuthenticatedRequest, res: Response) =>
     const { tier, search } = req.query;
     const filter: any = {};
     if (tier) filter.tier = tier;
-    if (search) {
+    if (search && String(search).trim()) {
+      const safeSearch = escapeRegex(String(search).trim());
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { designation: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { designation: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -126,7 +128,12 @@ export const updateMember = async (req: AuthenticatedRequest, res: Response) => 
     if (email !== undefined) member.email = email.toLowerCase().trim();
     if (department !== undefined) member.department = department;
     if (membershipId !== undefined) member.membershipId = membershipId;
-    if (socialLinks !== undefined) member.socialLinks = socialLinks;
+    if (socialLinks !== undefined && typeof socialLinks === 'object' && socialLinks !== null) {
+      member.socialLinks = {
+        ...(member.socialLinks || {}),
+        ...socialLinks,
+      };
+    }
     if (orderIndex !== undefined) member.orderIndex = orderIndex;
     if (isActive !== undefined) member.isActive = isActive;
 

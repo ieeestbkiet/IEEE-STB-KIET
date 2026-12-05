@@ -53,6 +53,7 @@ export const Footer: React.FC = () => {
 
   const branchName = brandingContent.branch_name || footerContent.branch_name || '';
   const branchId = brandingContent.branch_id || footerContent.branch_id || 'STB11398';
+  const logoUrl = brandingContent.logo_url || '/logo.jpg';
   const collegeName = brandingContent.college_name || footerContent.college_name || '';
   const departmentName = footerContent.department_name || '';
   const address = footerContent.address || '';
@@ -215,7 +216,7 @@ export const Footer: React.FC = () => {
             <div className="flex items-center gap-3">
               <div className="p-1 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.jpg" alt="IEEE Logo" className="h-8 w-auto object-contain rounded-lg" />
+                <img src={logoUrl} alt="IEEE Logo" className="h-8 w-auto object-contain rounded-lg" />
               </div>
               <div>
                 <span className="font-extrabold text-slate-900 text-sm tracking-wide block">IEEE STB</span>

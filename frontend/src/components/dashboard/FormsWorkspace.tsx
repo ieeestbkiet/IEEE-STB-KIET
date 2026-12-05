@@ -20,7 +20,7 @@ interface FormFieldDef {
   id: string;
   key?: string;
   label: string;
-  type: 'text' | 'email' | 'phone' | 'number' | 'textarea' | 'select';
+  type: 'text' | 'email' | 'phone' | 'number' | 'textarea' | 'select' | 'checkbox' | 'url';
   required: boolean;
   options?: string[];
 }
@@ -55,6 +55,7 @@ export const FormsWorkspace: React.FC = () => {
   const canCreate = isSuperAdmin || hasPermission('recruitment', 'create');
   const canEdit = isSuperAdmin || hasPermission('recruitment', 'edit');
   const canDelete = isSuperAdmin || hasPermission('recruitment', 'delete');
+  const canPublish = isSuperAdmin || hasPermission('recruitment', 'publish');
 
   const [forms, setForms] = useState<CustomFormItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export const FormsWorkspace: React.FC = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<'event_registration' | 'recruitment' | 'workshop'>('event_registration');
+  const [category, setCategory] = useState<'event_registration' | 'recruitment' | 'workshop' | 'general'>('event_registration');
   const [saving, setSaving] = useState(false);
 
   const loadForms = async (preferredSelectedId?: string | null) => {
@@ -227,7 +228,7 @@ export const FormsWorkspace: React.FC = () => {
 
   const copyShareLink = (slug: string, id: string) => {
     const url = `${window.location.origin}/forms?form=${encodeURIComponent(slug)}`;
-    navigator.clipboard.writeText(url).catch(() => {});
+    navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
   };
@@ -300,7 +301,7 @@ export const FormsWorkspace: React.FC = () => {
                     >
                       {copiedId === f._id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
-                    {canEdit && (
+                    {canEdit && canPublish && (
                       <button
                         type="button"
                         onClick={() => toggleActive(f)}
@@ -413,6 +414,7 @@ export const FormsWorkspace: React.FC = () => {
               <option value="event_registration">Event Registration</option>
               <option value="workshop">Workshop</option>
               <option value="recruitment">Recruitment</option>
+              <option value="general">General</option>
             </select>
           </div>
           <div>

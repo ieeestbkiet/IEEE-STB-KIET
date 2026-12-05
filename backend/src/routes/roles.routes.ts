@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware';
-import { requireSuperAdmin } from '../middleware/rbacMiddleware';
+import { requirePermission, requireSuperAdmin } from '../middleware/rbacMiddleware';
 import {
   listRoles,
   getRoleById,
@@ -11,9 +11,9 @@ import {
 
 const router = Router();
 
-// Any authenticated admin can view roles list (e.g. for dropdowns)
-router.get('/', authenticate, listRoles);
-router.get('/:id', authenticate, getRoleById);
+// Authorized role/admin viewers only
+router.get('/', authenticate, requirePermission('roles', 'view'), listRoles);
+router.get('/:id', authenticate, requirePermission('roles', 'view'), getRoleById);
 
 // Custom Role Builder: Super Admin only
 router.post('/', authenticate, requireSuperAdmin, createRole);

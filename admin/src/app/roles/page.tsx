@@ -25,6 +25,7 @@ const SECTIONS = [
   { key: 'members', label: 'Members & Core Team' },
   { key: 'events', label: 'Events' },
   { key: 'expert_talks', label: 'Expert Talks' },
+  { key: 'activities', label: 'Branch Activities' },
   { key: 'research_papers', label: 'Research Papers' },
   { key: 'social_posts', label: 'Social Media Posts' },
   { key: 'sponsors', label: 'Sponsors' },
@@ -209,8 +210,8 @@ export default function CustomRoleBuilderPage() {
             icon={Shield}
             title="No Roles Configured"
             description="Run the Super Admin seed script or click 'Create New Role' to build your first custom role template."
-            actionLabel="Create New Role"
-            onAction={openCreateModal}
+            actionLabel={isSuperAdmin ? 'Create New Role' : undefined}
+            onAction={isSuperAdmin ? openCreateModal : undefined}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -258,13 +259,21 @@ export default function CustomRoleBuilderPage() {
                   </div>
 
                   <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button
-                      onClick={() => openEditModal(r)}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition flex items-center gap-1.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      Configure
-                    </button>
+                    {r.name === 'Super Admin' ? (
+                      <span className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-50 rounded-md">
+                        System Locked
+                      </span>
+                    ) : (
+                      isSuperAdmin && (
+                        <button
+                          onClick={() => openEditModal(r)}
+                          className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition flex items-center gap-1.5"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          Configure
+                        </button>
+                      )
+                    )}
                     {!r.isSystem && isSuperAdmin && (
                       <button
                         onClick={() => handleDeleteRole(r._id, r.name)}

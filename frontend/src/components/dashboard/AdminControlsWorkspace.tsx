@@ -112,8 +112,14 @@ export const AdminControlsWorkspace: React.FC = () => {
       } else if (alsoSendEmail && emailStatus?.gmailComposeUrl) {
         window.open(emailStatus.gmailComposeUrl, '_blank', 'noopener,noreferrer');
         setNoticeFeedback({
-          text: `In-app notice published & Gmail compose prepared for ${emailStatus.recipientEmailCount} recipient(s).`,
+          text: emailStatus.error
+            ? `In-app notice published; SMTP failed (${emailStatus.error}) — Gmail draft prepared.`
+            : `In-app notice published & Gmail compose prepared for ${emailStatus.recipientEmailCount} recipient(s).`,
           gmailUrl: emailStatus.gmailComposeUrl,
+        });
+      } else if (alsoSendEmail && emailStatus?.recipientEmailCount === 0) {
+        setNoticeFeedback({
+          text: 'In-app team notice published (no recipient email addresses found).',
         });
       } else {
         setNoticeFeedback({ text: 'In-app team notice published.' });

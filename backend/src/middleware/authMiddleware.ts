@@ -87,16 +87,29 @@ export const authenticate = async (
       if (!user) {
         const isFacultySuperAdmin = decodedEmail === FACULTY_SUPERADMIN_EMAIL;
         const superAdminRole = isFacultySuperAdmin ? await Role.findOne({ name: 'Super Admin' }) : null;
-        user = await User.create({
-          firebaseUid: decodedToken.uid,
-          email: decodedEmail,
-          name: decodedToken.name || (isFacultySuperAdmin ? 'Dr. Nitin Kumar Saxena' : decodedEmail.split('@')[0] || 'User'),
-          roleId: superAdminRole?._id,
-          isSuperAdmin: isFacultySuperAdmin,
-          isActive: true,
-        });
-        if (superAdminRole) {
-          user = await User.findById(user._id).populate('roleId');
+        try {
+          user = await User.create({
+            firebaseUid: decodedToken.uid,
+            email: decodedEmail,
+            name:
+              decodedToken.name ||
+              (isFacultySuperAdmin ? 'Dr. Nitin Kumar Saxena' : decodedEmail.split('@')[0] || 'User'),
+            roleId: superAdminRole?._id,
+            isSuperAdmin: isFacultySuperAdmin,
+            isActive: true,
+          });
+          if (superAdminRole) {
+            user = await User.findById(user._id).populate('roleId');
+          }
+        } catch (createErr: any) {
+          // Concurrent requests from the same first-time user can race on unique uid/email indexes
+          if (createErr?.code === 11000) {
+            user =
+              (await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId')) ||
+              (decodedEmail ? await User.findOne({ email: decodedEmail }).populate('roleId') : null);
+          } else {
+            throw createErr;
+          }
         }
       }
     }
@@ -151,13 +164,20 @@ export const optionalAuth = async (
 
   try {
     const token = authHeader.split('Bearer ')[1].trim();
-    const auth = getAuth();
-    const decodedToken = await auth.verifyIdToken(token);
-    const user =
-      (await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId')) ||
-      (decodedToken.email
-        ? await User.findOne({ email: decodedToken.email.toLowerCase().trim() }).populate('roleId')
-        : null);
+    const devSession = verifyDeveloperAdminToken(token);
+    let user: any = null;
+
+    if (devSession) {
+      user = await User.findOne({ email: DEVELOPER_ACCESS_EMAIL }).populate('roleId');
+    } else {
+      const auth = getAuth();
+      const decodedToken = await auth.verifyIdToken(token);
+      user =
+        (await User.findOne({ firebaseUid: decodedToken.uid }).populate('roleId')) ||
+        (decodedToken.email
+          ? await User.findOne({ email: decodedToken.email.toLowerCase().trim() }).populate('roleId')
+          : null);
+    }
 
     if (user && user.isActive) {
       req.user = {

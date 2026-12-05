@@ -11,6 +11,7 @@ import {
   Award,
   ClipboardList,
   Shield,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { CardGlow } from '../CardGlow';
@@ -22,6 +23,7 @@ import { SponsorsWorkspace } from './SponsorsWorkspace';
 import { ResearchWorkspace } from './ResearchWorkspace';
 import { DignitariesWorkspace } from './DignitariesWorkspace';
 import { FormsWorkspace } from './FormsWorkspace';
+import { SiteContentWorkspace } from './SiteContentWorkspace';
 import { AdminControlsWorkspace } from './AdminControlsWorkspace';
 
 interface WorkspaceTab {
@@ -96,6 +98,13 @@ export const SubAdminControlCenter: React.FC = () => {
           icon: Award,
           visible: isSuperAdmin || hasPermission('dignitaries', 'view'),
           render: () => <DignitariesWorkspace />,
+        },
+        {
+          key: 'site_content',
+          label: 'Site Content',
+          icon: FileText,
+          visible: isSuperAdmin || hasPermission('site_content', 'view'),
+          render: () => <SiteContentWorkspace />,
         },
         {
           key: 'admin_controls',

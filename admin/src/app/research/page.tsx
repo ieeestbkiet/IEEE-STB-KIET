@@ -30,7 +30,7 @@ interface ResearchPaperItem {
 }
 
 export default function ResearchPapersPage() {
-  const { isSuperAdmin, hasPermission } = useAuth();
+  const { isSuperAdmin, hasPermission, user, loading: authLoading } = useAuth();
   const [papers, setPapers] = useState<ResearchPaperItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +50,11 @@ export default function ResearchPapersPage() {
 
   const fetchPapers = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/research/admin/all');
       if (res.success && res.data) {
-        setPapers(res.data);
+        setPapers(Array.isArray(res.data) ? res.data : []);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to fetch research papers');
@@ -63,8 +64,10 @@ export default function ResearchPapersPage() {
   };
 
   useEffect(() => {
-    fetchPapers();
-  }, []);
+    if (!authLoading && user) {
+      fetchPapers();
+    }
+  }, [authLoading, user]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -82,7 +85,7 @@ export default function ResearchPapersPage() {
   const openEditModal = (item: ResearchPaperItem) => {
     setEditingId(item._id);
     setTitle(item.title);
-    setAuthorsStr(item.authors.join(', '));
+    setAuthorsStr(Array.isArray(item.authors) ? item.authors.join(', ') : String(item.authors || ''));
     setVenue(item.venue);
     setYear(item.year);
     setAbstract(item.abstract || '');
@@ -94,15 +97,15 @@ export default function ResearchPapersPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !authorsStr.trim() || !venue.trim()) {
-      alert('Title, Authors, and Venue are required');
-      return;
-    }
-
     const authors = authorsStr
       .split(',')
       .map((a) => a.trim())
       .filter(Boolean);
+    const parsedYear = Number(year);
+    if (!title.trim() || authors.length === 0 || !venue.trim() || !Number.isInteger(parsedYear)) {
+      alert('Valid Title, at least one Author, Venue, and Year are required');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -110,7 +113,7 @@ export default function ResearchPapersPage() {
         title: title.trim(),
         authors,
         venue: venue.trim(),
-        year: Number(year),
+        year: parsedYear,
         abstract: abstract.trim(),
         paperUrl: paperUrl.trim(),
         doi: doi.trim(),
@@ -359,6 +362,16 @@ export default function ResearchPapersPage() {
                     />
                   </div>
                 </div>
+
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPublished}
+                    onChange={(e) => setIsPublished(e.target.checked)}
+                    className="rounded text-ieee-blue focus:ring-ieee-blue"
+                  />
+                  <span>Published on Public Research Portal</span>
+                </label>
 
                 <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
                   <button

@@ -202,7 +202,7 @@ export const RegularMemberCard: React.FC<{ member: any; index: number }> = ({ me
             )
           ) : (
             <div className="relative z-10 w-36 h-44 text-white font-black flex items-center justify-center text-3xl pb-6">
-              {member.name.charAt(0)}
+              {(member.name || 'M').charAt(0).toUpperCase()}
             </div>
           )}
         </div>

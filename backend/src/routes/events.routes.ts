@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, optionalAuth } from '../middleware/authMiddleware';
 import { requirePermission } from '../middleware/rbacMiddleware';
 import {
   getPublicEvents,
@@ -14,7 +14,7 @@ const router = Router();
 
 // Public
 router.get('/', getPublicEvents);
-router.get('/:id', getEventById);
+router.get('/:id', optionalAuth, getEventById);
 
 // Admin
 router.get('/admin/all', authenticate, requirePermission('events', 'view'), getAllEvents);

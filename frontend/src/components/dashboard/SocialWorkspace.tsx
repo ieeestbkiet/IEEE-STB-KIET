@@ -11,6 +11,7 @@ import {
   Save,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { asArray, toLocalDatetimeInput } from '../../lib/format';
 import { useAuth } from '../../context/AuthContext';
 import {
   DashboardModal,
@@ -34,6 +35,7 @@ export const SocialWorkspace: React.FC = () => {
   const canCreate = isSuperAdmin || hasPermission('social_posts', 'create');
   const canEdit = isSuperAdmin || hasPermission('social_posts', 'edit');
   const canDelete = isSuperAdmin || hasPermission('social_posts', 'delete');
+  const canPublish = isSuperAdmin || hasPermission('social_posts', 'publish');
 
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +57,7 @@ export const SocialWorkspace: React.FC = () => {
     try {
       const res = await api.get('/social/admin/all');
       if (res.success && res.data) {
-        setPosts(res.data);
+        setPosts(asArray(res.data));
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load social posts');
@@ -74,8 +76,8 @@ export const SocialWorkspace: React.FC = () => {
     setImageUrl('');
     setPostUrl('');
     setPlatform('instagram');
-    setPostedAt(new Date().toISOString().substring(0, 16));
-    setIsPublished(true);
+    setPostedAt(toLocalDatetimeInput());
+    setIsPublished(canPublish);
     setModalOpen(true);
   };
 
@@ -85,7 +87,7 @@ export const SocialWorkspace: React.FC = () => {
     setImageUrl(item.imageUrl);
     setPostUrl(item.postUrl);
     setPlatform(item.platform);
-    setPostedAt(item.postedAt ? new Date(item.postedAt).toISOString().substring(0, 16) : '');
+    setPostedAt(item.postedAt ? toLocalDatetimeInput(item.postedAt) : '');
     setIsPublished(item.isPublished);
     setModalOpen(true);
   };
@@ -301,15 +303,17 @@ export const SocialWorkspace: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isPublished}
-              onChange={(e) => setIsPublished(e.target.checked)}
-              className="rounded text-ieee-blue focus:ring-ieee-blue"
-            />
-            <span>Visible on public Home &amp; Social Hub</span>
-          </label>
+          {canPublish && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPublished}
+                onChange={(e) => setIsPublished(e.target.checked)}
+                className="rounded text-ieee-blue focus:ring-ieee-blue"
+              />
+              <span>Visible on public Home &amp; Social Hub</span>
+            </label>
+          )}
 
           <div className="pt-3 border-t border-slate-300/40 flex justify-end gap-2">
             <button

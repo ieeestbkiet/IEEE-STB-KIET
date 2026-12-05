@@ -41,30 +41,38 @@ const DEFAULT_SECTIONS = [
 ];
 
 export default function SectionConfigPage() {
-  const { isSuperAdmin, hasPermission } = useAuth();
+  const { isSuperAdmin, hasPermission, user, loading: authLoading } = useAuth();
   const [sections, setSections] = useState<SectionConfigItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(false);
 
+  const canCreate = isSuperAdmin || hasPermission('section_config', 'create');
+  const canEdit = isSuperAdmin || hasPermission('section_config', 'edit');
+
   const fetchSections = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/sections');
       if (res.success && res.data) {
-        setSections(res.data.filter((s: SectionConfigItem) => s.sectionKey !== 'developers_corner'));
+        const list = Array.isArray(res.data) ? res.data : [];
+        setSections(list.filter((s: SectionConfigItem) => s.sectionKey !== 'developers_corner'));
       }
     } catch (err: any) {
-      console.error('Failed to load section config:', err);
+      setError(err.message || 'Failed to load section configuration');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchSections();
-  }, []);
+    if (!authLoading && user) {
+      fetchSections();
+    }
+  }, [authLoading, user]);
 
   const handleToggleVisibility = async (sec: SectionConfigItem) => {
     setSavingId(sec._id);
@@ -160,7 +168,7 @@ export default function SectionConfigPage() {
             </p>
           </div>
 
-          {sections.length === 0 && (
+          {sections.length === 0 && !error && canCreate && (
             <button
               onClick={handleInitializeDefaults}
               disabled={initializing}
@@ -171,6 +179,13 @@ export default function SectionConfigPage() {
             </button>
           )}
         </div>
+
+        {error && (
+          <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-200 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {statusMsg && (
           <div className="p-4 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 text-xs flex items-center gap-2">
@@ -183,13 +198,13 @@ export default function SectionConfigPage() {
           <div className="flex justify-center p-12">
             <Loader2 className="w-8 h-8 text-ieee-blue animate-spin" />
           </div>
-        ) : sections.length === 0 ? (
+        ) : sections.length === 0 && !error ? (
           <EmptyState
             icon={Sliders}
             title="No Section Config Registered"
             description="Click 'Initialize Sections Registry' to register the standard IEEE sections registry in MongoDB."
-            actionLabel="Initialize Sections Registry"
-            onAction={handleInitializeDefaults}
+            actionLabel={canCreate ? 'Initialize Sections Registry' : undefined}
+            onAction={canCreate ? handleInitializeDefaults : undefined}
           />
         ) : (
           <div className="space-y-4">
@@ -205,7 +220,7 @@ export default function SectionConfigPage() {
                   <div className="flex flex-col gap-1 items-center justify-center shrink-0">
                     <button
                       onClick={() => handleMove(idx, 'up')}
-                      disabled={idx === 0}
+                      disabled={!canEdit || idx === 0}
                       className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 transition"
                       title="Move Up"
                     >
@@ -214,7 +229,7 @@ export default function SectionConfigPage() {
                     <span className="text-[11px] font-bold text-slate-400">#{idx + 1}</span>
                     <button
                       onClick={() => handleMove(idx, 'down')}
-                      disabled={idx === sections.length - 1}
+                      disabled={!canEdit || idx === sections.length - 1}
                       className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 transition"
                       title="Move Down"
                     >

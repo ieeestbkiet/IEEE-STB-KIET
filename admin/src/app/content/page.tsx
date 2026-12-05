@@ -62,12 +62,14 @@ export default function SiteContentPage() {
 
   const fetchContent = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/content');
       if (res.success && res.data) {
-        setItems(res.data);
+        const list: ContentItem[] = Array.isArray(res.data) ? res.data : [];
+        setItems(list);
         const valMap: Record<string, string> = {};
-        res.data.forEach((item: ContentItem) => {
+        list.forEach((item: ContentItem) => {
           valMap[item._id] = item.value;
         });
         setValues(valMap);
@@ -110,9 +112,13 @@ export default function SiteContentPage() {
     setSavingId(item._id);
     setSaveSuccess(null);
     try {
+      const nextVal = values[item._id] ?? item.value;
       await api.put(`/content/${item._id}`, {
-        value: values[item._id] ?? item.value,
+        value: nextVal,
       });
+      setItems((prev) =>
+        prev.map((it) => (it._id === item._id ? { ...it, value: nextVal } : it))
+      );
       setSaveSuccess(`Updated "${item.label}" successfully! Changes reflect instantly.`);
       setTimeout(() => setSaveSuccess(null), 4000);
     } catch (err: any) {
@@ -272,19 +278,21 @@ export default function SiteContentPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleSaveItem(item)}
-                      disabled={savingId === item._id}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ieee-blue hover:bg-ieee-dark text-white rounded-md text-xs font-semibold transition disabled:opacity-50"
-                    >
-                      {savingId === item._id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Save className="w-3.5 h-3.5" />
-                      )}
-                      <span>Save</span>
-                    </button>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || hasPermission('site_content', 'edit')) && (
+                      <button
+                        onClick={() => handleSaveItem(item)}
+                        disabled={savingId === item._id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ieee-blue hover:bg-ieee-dark text-white rounded-md text-xs font-semibold transition disabled:opacity-50"
+                      >
+                        {savingId === item._id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Save className="w-3.5 h-3.5" />
+                        )}
+                        <span>Save</span>
+                      </button>
+                    )}
+                    {(isSuperAdmin || hasPermission('site_content', 'delete')) && (
                       <button
                         onClick={() => handleDeleteItem(item)}
                         className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition"
@@ -431,6 +439,19 @@ export default function SiteContentPage() {
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
                     />
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Description / Helper Note
+                  </label>
+                  <input
+                    type="text"
+                    value={newDesc}
+                    onChange={(e) => setNewDesc(e.target.value)}
+                    placeholder="Where does this key appear on the public site?"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ieee-blue"
+                  />
                 </div>
 
                 <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">

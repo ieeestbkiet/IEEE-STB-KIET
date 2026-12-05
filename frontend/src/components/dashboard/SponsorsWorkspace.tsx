@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { DollarSign, Plus, Edit2, Trash2, Loader2, Save, ExternalLink } from 'lucide-react';
 import { api } from '../../lib/api';
+import { asArray } from '../../lib/format';
 import { useAuth } from '../../context/AuthContext';
 import {
   DashboardModal,
@@ -16,7 +17,7 @@ interface SponsorItem {
   name: string;
   logoUrl: string;
   websiteUrl?: string;
-  tier: 'title' | 'gold' | 'silver' | 'partner';
+  tier: 'title' | 'platinum' | 'gold' | 'silver' | 'partner';
   orderIndex: number;
   isActive: boolean;
 }
@@ -26,6 +27,7 @@ export const SponsorsWorkspace: React.FC = () => {
   const canCreate = isSuperAdmin || hasPermission('sponsors', 'create');
   const canEdit = isSuperAdmin || hasPermission('sponsors', 'edit');
   const canDelete = isSuperAdmin || hasPermission('sponsors', 'delete');
+  const canPublish = isSuperAdmin || hasPermission('sponsors', 'publish');
 
   const [sponsors, setSponsors] = useState<SponsorItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +38,7 @@ export const SponsorsWorkspace: React.FC = () => {
   const [name, setName] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [tier, setTier] = useState<'title' | 'gold' | 'silver' | 'partner'>('partner');
+  const [tier, setTier] = useState<'title' | 'platinum' | 'gold' | 'silver' | 'partner'>('partner');
   const [orderIndex, setOrderIndex] = useState(0);
   const [isActive, setIsActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -46,7 +48,7 @@ export const SponsorsWorkspace: React.FC = () => {
     setError(null);
     try {
       const res = await api.get('/sponsors/admin/all');
-      if (res.success && res.data) setSponsors(res.data);
+      if (res.success && res.data) setSponsors(asArray(res.data));
     } catch (err: any) {
       setError(err.message || 'Failed to load sponsors');
     } finally {
@@ -241,6 +243,7 @@ export const SponsorsWorkspace: React.FC = () => {
               </label>
               <select value={tier} onChange={(e) => setTier(e.target.value as any)} className={FIELD_INPUT_CLASS}>
                 <option value="title">Title</option>
+                <option value="platinum">Platinum</option>
                 <option value="gold">Gold</option>
                 <option value="silver">Silver</option>
                 <option value="partner">Partner</option>
@@ -263,10 +266,12 @@ export const SponsorsWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-            <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="rounded text-ieee-blue" />
-            <span>Visible on public Sponsors page &amp; Home marquee</span>
-          </label>
+          {canPublish && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="rounded text-ieee-blue" />
+              <span>Visible on public Sponsors page &amp; Home marquee</span>
+            </label>
+          )}
 
           <div className="pt-3 border-t border-slate-300/40 flex justify-end gap-2">
             <button type="button" onClick={() => setModalOpen(false)} className="neu-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600">

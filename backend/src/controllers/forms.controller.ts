@@ -111,7 +111,15 @@ export const getPublicFormByIdentifier = async (req: Request, res: Response) => 
 export const submitPublicForm = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const rawData = req.body?.data || req.body || {};
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Registration form not found.',
+      });
+    }
+    const candidate = req.body?.data !== undefined ? req.body.data : req.body;
+    const rawData =
+      candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate : {};
 
     const form = await CustomForm.findById(id);
     if (!form || !form.isActive) {
@@ -389,6 +397,9 @@ export const deleteCustomForm = async (req: AuthenticatedRequest, res: Response)
 export const getFormSubmissions = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: 'Form not found' });
+    }
     const form = await CustomForm.findById(id).lean();
     if (!form) {
       return res.status(404).json({ success: false, message: 'Form not found' });

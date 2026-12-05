@@ -74,12 +74,21 @@ export default function EventsPage() {
     }
   }, [authLoading, user]);
 
+const toLocalDatetimeInput = (value?: string | Date | null): string => {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+};
+
   const openCreateModal = () => {
     setEditingId(null);
     setTitle('');
     setDescription('');
     setCoverImage('');
-    setEventDate(new Date().toISOString().substring(0, 16));
+    setEventDate(toLocalDatetimeInput());
     setVenue('Campus Auditorium');
     setMode('offline');
     setRegistrationLink('');
@@ -93,7 +102,7 @@ export default function EventsPage() {
     setTitle(item.title);
     setDescription(item.description);
     setCoverImage(item.coverImage);
-    setEventDate(item.eventDate ? new Date(item.eventDate).toISOString().substring(0, 16) : '');
+    setEventDate(item.eventDate ? toLocalDatetimeInput(item.eventDate) : '');
     setVenue(item.venue);
     setMode(item.mode);
     setRegistrationLink(item.registrationLink || '');

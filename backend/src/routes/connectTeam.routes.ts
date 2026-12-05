@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware';
-import { requireSuperAdmin } from '../middleware/rbacMiddleware';
+import { requireSuperAdmin, requireVerifiedMember } from '../middleware/rbacMiddleware';
 import {
   getTeamMessagesAdmin,
   createTeamMessage,
@@ -15,9 +15,9 @@ import {
 const router = Router();
 
 // Logged-in Members & Core Leads: Inbox notifications + read/acknowledge receipts
-router.get('/inbox', authenticate, getMyInbox);
-router.post('/inbox/:id/read', authenticate, markMessageRead);
-router.post('/inbox/:id/acknowledge', authenticate, acknowledgeMessage);
+router.get('/inbox', authenticate, requireVerifiedMember, getMyInbox);
+router.post('/inbox/:id/read', authenticate, requireVerifiedMember, markMessageRead);
+router.post('/inbox/:id/acknowledge', authenticate, requireVerifiedMember, acknowledgeMessage);
 
 // Super Admin: Connect with Team Composer + KIET Student Email Engine
 router.get('/messages', authenticate, requireSuperAdmin, getTeamMessagesAdmin);

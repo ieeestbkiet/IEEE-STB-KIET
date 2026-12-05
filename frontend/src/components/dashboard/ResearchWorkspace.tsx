@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Plus, Edit2, Trash2, Loader2, Save, ExternalLink } from 'lucide-react';
 import { api } from '../../lib/api';
+import { asArray } from '../../lib/format';
 import { useAuth } from '../../context/AuthContext';
 import { DashboardModal, ErrorNotice, FIELD_INPUT_CLASS } from './DashboardShared';
 
@@ -23,6 +24,7 @@ export const ResearchWorkspace: React.FC = () => {
   const canCreate = isSuperAdmin || hasPermission('research_papers', 'create');
   const canEdit = isSuperAdmin || hasPermission('research_papers', 'edit');
   const canDelete = isSuperAdmin || hasPermission('research_papers', 'delete');
+  const canPublish = isSuperAdmin || hasPermission('research_papers', 'publish');
 
   const [papers, setPapers] = useState<ResearchPaperItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export const ResearchWorkspace: React.FC = () => {
     setError(null);
     try {
       const res = await api.get('/research/admin/all');
-      if (res.success && res.data) setPapers(res.data);
+      if (res.success && res.data) setPapers(asArray(res.data));
     } catch (err: any) {
       setError(err.message || 'Failed to load research papers');
     } finally {
@@ -85,21 +87,22 @@ export const ResearchWorkspace: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !authorsStr.trim() || !venue.trim()) {
-      alert('Title, Authors, and Journal/Conference are required');
-      return;
-    }
     const authors = authorsStr
       .split(',')
       .map((a) => a.trim())
       .filter(Boolean);
+    const parsedYear = Number(year);
+    if (!title.trim() || authors.length === 0 || !venue.trim() || !Number.isInteger(parsedYear) || parsedYear < 1950) {
+      alert('Valid Title, at least one Author, Journal/Conference, and Year are required');
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {
         title: title.trim(),
         authors,
         venue: venue.trim(),
-        year: Number(year),
+        year: parsedYear,
         abstract: abstract.trim(),
         paperUrl: paperUrl.trim(),
         doi: doi.trim(),
@@ -276,10 +279,12 @@ export const ResearchWorkspace: React.FC = () => {
             <textarea rows={3} value={abstract} onChange={(e) => setAbstract(e.target.value)} className={FIELD_INPUT_CLASS} />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-            <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="rounded text-ieee-blue" />
-            <span>Published on Research page</span>
-          </label>
+          {canPublish && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="rounded text-ieee-blue" />
+              <span>Published on Research page</span>
+            </label>
+          )}
 
           <div className="pt-3 border-t border-slate-300/40 flex justify-end gap-2">
             <button type="button" onClick={() => setModalOpen(false)} className="neu-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600">

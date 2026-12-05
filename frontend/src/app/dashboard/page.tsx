@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
+import { formatSafeDate } from '../../lib/format';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
 import { SubAdminControlCenter } from '../../components/dashboard/SubAdminControlCenter';
@@ -135,8 +136,8 @@ export default function MemberDashboardPage() {
           </div>
         </div>
 
-        {/* Core Member Executive Switcher */}
-        {(user.isCoreMember || isSuperAdmin || Boolean(role)) && (
+        {/* Executive Sub-Admin / Super Admin Workspace Banner */}
+        {(isSuperAdmin || Boolean(role)) && (
           <div className="relative neu-card rounded-3xl p-6 sm:p-7 border border-amber-300/40 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-gradient-to-r from-amber-500/10 via-[#e8edf5] to-blue-500/10">
             <CardGlow />
             <div className="flex items-center gap-4">
@@ -220,9 +221,11 @@ export default function MemberDashboardPage() {
                 </p>
                 <p className="text-xs font-bold text-slate-700 mt-1">
                   {membershipRecord?.startDate
-                    ? `${new Date(membershipRecord.startDate).toLocaleDateString()} — ${new Date(
+                    ? `${formatSafeDate(membershipRecord.startDate)} — ${
                         membershipRecord.endDate
-                      ).toLocaleDateString()}`
+                          ? formatSafeDate(membershipRecord.endDate, 'Ongoing')
+                          : 'Ongoing'
+                      }`
                     : 'Current Academic Term'}
                 </p>
               </div>
@@ -374,9 +377,12 @@ export default function MemberDashboardPage() {
                   className="neu-inset rounded-2xl p-4 flex items-center justify-between"
                 >
                   <div>
-                    <h4 className="text-sm font-bold text-slate-800">{part.eventId?.title}</h4>
+                    <h4 className="text-sm font-bold text-slate-800">
+                      {part.eventId?.title || 'IEEE Event Record'}
+                    </h4>
                     <p className="text-[11px] text-slate-500 font-medium">
-                      Venue: {part.eventId?.venue} • {new Date(part.eventId?.eventDate).toLocaleDateString()}
+                      {part.eventId?.venue ? `Venue: ${part.eventId.venue} • ` : ''}
+                      {formatSafeDate(part.eventId?.eventDate || part.createdAt)}
                     </p>
                   </div>
                   <span className="text-[11px] font-bold capitalize neu-pill text-ieee-blue px-3 py-1">

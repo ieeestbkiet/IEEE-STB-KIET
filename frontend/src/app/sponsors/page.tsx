@@ -4,12 +4,13 @@ import React from 'react';
 import useSWR from 'swr';
 import { DollarSign, ExternalLink } from 'lucide-react';
 import { fetcher } from '../../lib/api';
+import { asArray, safeExternalUrl } from '../../lib/format';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
 
 export default function SponsorsPage() {
   const { data: spRes, isLoading } = useSWR('/sponsors', fetcher);
-  const sponsors = spRes?.data || [];
+  const sponsors = asArray(spRes?.data);
 
   return (
     <div className="py-16 bg-[#e8edf5] min-h-screen">
@@ -37,12 +38,18 @@ export default function SponsorsPage() {
                 key={sp._id}
                 className="group flex flex-col items-center text-center gap-2.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={sp.logoUrl}
-                  alt={sp.name}
-                  className="h-16 sm:h-20 w-auto max-w-[180px] object-contain opacity-90 grayscale-[20%] group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] drop-shadow-sm"
-                />
+                {sp.logoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={sp.logoUrl}
+                    alt={sp.name}
+                    className="h-16 sm:h-20 w-auto max-w-[180px] object-contain opacity-90 grayscale-[20%] group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] drop-shadow-sm"
+                  />
+                ) : (
+                  <div className="h-16 w-28 rounded-2xl neu-inset flex items-center justify-center text-ieee-blue font-extrabold text-xs">
+                    {sp.name}
+                  </div>
+                )}
                 <h3 className="text-base font-bold tracking-tight text-slate-800 group-hover:text-ieee-blue transition-colors duration-300 mt-1">
                   {sp.name}
                 </h3>
@@ -53,7 +60,7 @@ export default function SponsorsPage() {
                 )}
                 {sp.websiteUrl && (
                   <a
-                    href={sp.websiteUrl}
+                    href={safeExternalUrl(sp.websiteUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-ieee-blue transition-colors"

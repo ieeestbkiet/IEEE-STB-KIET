@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Code2, Github, Linkedin, Globe, X } from 'lucide-react';
 import { CardGlow } from './CardGlow';
 
@@ -103,6 +103,15 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
   title = 'Developers Corner',
 }) => {
   const [selectedDev, setSelectedDev] = useState<DevProfile | null>(null);
+
+  useEffect(() => {
+    if (!selectedDev) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedDev(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedDev]);
 
   if (!profiles || profiles.length === 0) {
     return null;

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { AuditLog } from '../models/AuditLog';
+import { clampPositiveInt } from '../utils/queryUtils';
 
 export const getAuditLogs = async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -9,9 +10,11 @@ export const getAuditLogs = async (req: AuthenticatedRequest, res: Response) => 
     if (section) filter.section = section;
     if (action) filter.action = action;
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pageNum = clampPositiveInt(page, 1, 1, 10000);
+    const limitNum = clampPositiveInt(limit, 50, 1, 200);
+    const skip = (pageNum - 1) * limitNum;
     const [logs, total] = await Promise.all([
-      AuditLog.find(filter).sort({ timestamp: -1 }).skip(skip).limit(Number(limit)),
+      AuditLog.find(filter).sort({ timestamp: -1 }).skip(skip).limit(limitNum),
       AuditLog.countDocuments(filter),
     ]);
 
@@ -19,10 +22,10 @@ export const getAuditLogs = async (req: AuthenticatedRequest, res: Response) => 
       success: true,
       data: logs,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page: pageNum,
+        limit: limitNum,
         total,
-        totalPages: Math.ceil(total / Number(limit)),
+        totalPages: Math.max(1, Math.ceil(total / limitNum)),
       },
     });
   } catch (error: any) {

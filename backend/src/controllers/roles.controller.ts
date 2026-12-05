@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Role } from '../models/Role';
 import { User } from '../models/User';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 export const listRoles = async (req: Request, res: Response) => {
   try {
@@ -15,6 +16,9 @@ export const listRoles = async (req: Request, res: Response) => {
 
 export const getRoleById = async (req: Request, res: Response) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Role not found' });
+    }
     const role = await Role.findById(req.params.id);
     if (!role) {
       return res.status(404).json({ success: false, message: 'Role not found' });
@@ -62,14 +66,29 @@ export const updateRole = async (req: AuthenticatedRequest, res: Response) => {
     const { id } = req.params;
     const { name, description, permissions } = req.body;
 
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Role not found' });
+    }
     const role = await Role.findById(id);
     if (!role) {
       return res.status(404).json({ success: false, message: 'Role not found' });
     }
 
-    if (name) role.name = name.trim();
+    if (role.isSystem && role.name === 'Super Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'The Super Admin system role cannot be modified',
+      });
+    }
+
+    if (name && !role.isSystem) role.name = name.trim();
     if (description !== undefined) role.description = description;
-    if (permissions) role.permissions = permissions;
+    if (permissions && typeof permissions === 'object') {
+      role.permissions = {
+        ...(role.permissions || {}),
+        ...permissions,
+      };
+    }
 
     await role.save();
     await logAudit(req, 'UPDATE', 'roles', id, { name: role.name });

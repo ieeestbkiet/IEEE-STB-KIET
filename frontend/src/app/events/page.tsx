@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import useSWR from 'swr';
 import { Calendar, MapPin, ExternalLink, Tag } from 'lucide-react';
 import { fetcher } from '../../lib/api';
+import { asArray, formatSafeDate, safeExternalUrl } from '../../lib/format';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { EventModal } from '../../components/EventModal';
@@ -17,7 +18,7 @@ export default function EventsPage() {
     fetcher
   );
 
-  const rawEvents = eventsRes?.data || [];
+  const rawEvents = asArray(eventsRes?.data);
   const events = [...rawEvents].sort((a: any, b: any) => {
     const da = new Date(a.eventDate).getTime();
     const db = new Date(b.eventDate).getTime();
@@ -90,7 +91,7 @@ export default function EventsPage() {
                   <div className="p-6 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-bold text-ieee-blue">
                       <Calendar className="w-3.5 h-3.5" />
-                      <span>{new Date(evt.eventDate).toLocaleDateString()}</span>
+                      <span>{formatSafeDate(evt.eventDate)}</span>
                     </div>
 
                     <h3 className="text-lg font-bold text-slate-800 leading-snug">{evt.title}</h3>
@@ -113,9 +114,9 @@ export default function EventsPage() {
                 </div>
 
                 <div className="p-6 pt-0 flex flex-col gap-2">
-                  {evt.registrationLink && evt.status !== 'past' ? (
+                  {evt.registrationLink && evt.status !== 'past' && (
                     <a
-                      href={evt.registrationLink}
+                      href={safeExternalUrl(evt.registrationLink)}
                       target="_blank"
                       rel="noreferrer"
                       className="neu-btn-primary w-full py-3 rounded-xl text-xs font-bold text-white text-center transition flex items-center justify-center gap-1.5"
@@ -123,15 +124,14 @@ export default function EventsPage() {
                       <span>Register for Event</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedEvent(evt)}
-                      className="neu-btn w-full py-3 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark text-center transition"
-                    >
-                      View Event Summary
-                    </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(evt)}
+                    className="neu-btn w-full py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark text-center transition"
+                  >
+                    View Event Summary
+                  </button>
                 </div>
               </div>
             ))}

@@ -5,6 +5,7 @@ import { MembershipApplication } from '../models/MembershipApplication';
 import { MembershipRecord } from '../models/MembershipRecord';
 import { User } from '../models/User';
 import { logAudit } from '../utils/auditLogger';
+import { escapeRegex } from '../utils/queryUtils';
 
 export const getCurrentDrive = async (req: Request, res: Response) => {
   try {
@@ -140,11 +141,12 @@ export const getApplications = async (req: AuthenticatedRequest, res: Response) 
     const { status, search } = req.query;
     const filter: any = {};
     if (status) filter.status = status;
-    if (search) {
+    if (search && String(search).trim()) {
+      const safeSearch = escapeRegex(String(search).trim());
       filter.$or = [
-        { fullName: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { collegeId: { $regex: search, $options: 'i' } },
+        { fullName: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
+        { collegeId: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 

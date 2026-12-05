@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import {
@@ -58,6 +58,7 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
   const activeForms: PublicCustomForm[] = Array.isArray(res?.data) ? res.data : [];
 
   const [selectedId, setSelectedId] = useState<string>('');
+  const appliedPreferredRef = useRef<string | undefined>(undefined);
   const [values, setValues] = useState<Record<string, any>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
@@ -65,9 +66,10 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
 
   useEffect(() => {
     if (activeForms.length === 0) return;
-    if (preferredSlug) {
+    if (preferredSlug && appliedPreferredRef.current !== preferredSlug) {
       const matched = activeForms.find((f) => f.slug === preferredSlug || f._id === preferredSlug);
       if (matched) {
+        appliedPreferredRef.current = preferredSlug;
         setSelectedId(matched._id);
         return;
       }
@@ -83,7 +85,7 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
   useEffect(() => {
     if (!currentForm) return;
     const defaults: Record<string, any> = {};
-    currentForm.fields.forEach((f) => {
+    (currentForm.fields || []).forEach((f) => {
       defaults[f.key] = f.type === 'checkbox' ? false : '';
     });
     setValues(defaults);
@@ -199,14 +201,22 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
 
     if (field.type === 'checkbox') {
       return (
-        <label className="flex items-center gap-3 px-4 py-3 rounded-xl neu-inset text-sm font-semibold text-slate-800 cursor-pointer">
+        <label
+          htmlFor={`form-field-${field.id}`}
+          className="flex items-center gap-3 px-4 py-3 rounded-xl neu-inset text-sm font-semibold text-slate-800 cursor-pointer"
+        >
           <input
+            id={`form-field-${field.id}`}
             type="checkbox"
+            required={field.required}
             checked={Boolean(val)}
             onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.checked }))}
             className="w-4 h-4 rounded text-ieee-blue"
           />
-          <span>{field.placeholder || field.label}</span>
+          <span>
+            {field.placeholder || field.label}
+            {field.required && <span className="text-red-500 ml-1">*</span>}
+          </span>
         </label>
       );
     }

@@ -282,6 +282,7 @@ export default function ConnectTeamPage() {
         ctaUrl,
       });
       if (res.data?.gmailComposeUrl && !res.smtpConfigured) {
+        setPendingGmailUrl(res.data.gmailComposeUrl);
         window.open(res.data.gmailComposeUrl, '_blank', 'noopener,noreferrer');
       }
       setFeedback({ type: 'ok', text: res.message || 'Test preview handled safely.' });
@@ -311,6 +312,7 @@ export default function ConnectTeamPage() {
         ctaUrl,
       });
       if (res.data?.gmailComposeUrl) {
+        setPendingGmailUrl(res.data.gmailComposeUrl);
         window.open(res.data.gmailComposeUrl, '_blank', 'noopener,noreferrer');
       }
       setFeedback({
@@ -924,6 +926,22 @@ export default function ConnectTeamPage() {
                     Send Test Preview
                   </button>
                 </div>
+
+                {pendingGmailUrl && (
+                  <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-emerald-800">
+                      Gmail composer draft ready.
+                    </span>
+                    <a
+                      href={pendingGmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap transition"
+                    >
+                      Open Gmail Draft
+                    </a>
+                  </div>
+                )}
 
                 {/* Primary Actions */}
                 <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
