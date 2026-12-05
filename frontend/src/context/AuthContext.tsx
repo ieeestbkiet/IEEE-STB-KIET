@@ -14,6 +14,22 @@ import {
 import { auth } from '../lib/firebase';
 import { api } from '../lib/api';
 
+export interface SectionPermissions {
+  view: boolean;
+  create: boolean;
+  edit: boolean;
+  delete: boolean;
+  publish: boolean;
+}
+
+export interface RoleData {
+  _id: string;
+  name: string;
+  description?: string;
+  isSystem?: boolean;
+  permissions: Record<string, SectionPermissions>;
+}
+
 export interface UserProfile {
   _id: string;
   firebaseUid: string;
@@ -25,13 +41,17 @@ export interface UserProfile {
   isCoreMember?: boolean;
   designation?: string;
   tier?: string;
+  roleId?: RoleData | null;
   memberDoc?: any;
 }
 
 interface AuthContextType {
   fbUser: FirebaseUser | null;
   user: UserProfile | null;
+  role: RoleData | null;
+  isSuperAdmin: boolean;
   loading: boolean;
+  hasPermission: (section: string, action?: keyof SectionPermissions) => boolean;
   login: (email: string, pass: string) => Promise<void>;
   register: (email: string, pass: string, name: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
@@ -141,12 +161,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setFbUser(null);
   };
 
+  const isSuperAdmin = Boolean(user?.isSuperAdmin);
+  const role = (user?.roleId as RoleData) || null;
+
+  const hasPermission = (section: string, action: keyof SectionPermissions = 'view'): boolean => {
+    if (!user) return false;
+    if (user.isSuperAdmin) return true;
+    if (!role || !role.permissions) return false;
+    const sectionPerm = role.permissions[section];
+    return Boolean(sectionPerm && sectionPerm[action]);
+  };
+
   return (
     <AuthContext.Provider
       value={{
         fbUser,
         user,
+        role,
+        isSuperAdmin,
         loading,
+        hasPermission,
         login,
         register,
         loginWithGoogle,
@@ -160,10 +194,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 };
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-  return context;
+  return ctx;
 };
-

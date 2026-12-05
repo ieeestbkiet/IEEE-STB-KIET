@@ -18,6 +18,13 @@ export const getApiBaseUrl = (): string => {
 };
 
 export const getAuthToken = async (): Promise<string | null> => {
+  if (!auth.currentUser && typeof auth.authStateReady === 'function') {
+    try {
+      await auth.authStateReady();
+    } catch {
+      // Ignore authStateReady issues and inspect currentUser directly
+    }
+  }
   if (!auth.currentUser) return null;
   return await auth.currentUser.getIdToken();
 };
@@ -49,15 +56,33 @@ export const authenticatedFetch = async (endpoint: string, options: RequestInit 
 
   const base = getApiBaseUrl();
   const url = endpoint.startsWith('http') ? endpoint : `${base}${endpoint}`;
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     ...options,
     headers,
     cache: 'no-store',
   });
 
+  if (response.status === 401 && auth.currentUser) {
+    try {
+      const refreshedToken = await auth.currentUser.getIdToken(true);
+      if (refreshedToken) {
+        headers.set('Authorization', `Bearer ${refreshedToken}`);
+        response = await fetch(url, {
+          ...options,
+          headers,
+          cache: 'no-store',
+        });
+      }
+    } catch {
+      // Proceed with initial response error handling
+    }
+  }
+
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.message || `Request failed with status ${response.status}`);
+    const err: any = new Error(data.message || `Request failed with status ${response.status}`);
+    err.status = response.status;
+    throw err;
   }
 
   return data;
@@ -81,4 +106,14 @@ export const api = {
       body: body instanceof FormData ? body : JSON.stringify(body),
     }),
   delete: (endpoint: string) => authenticatedFetch(endpoint, { method: 'DELETE' }),
+  upload: async (file: File, folder: string = 'general'): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+    const result = await authenticatedFetch('/upload', {
+      method: 'POST',
+      body: formData,
+    });
+    return result.url;
+  },
 };

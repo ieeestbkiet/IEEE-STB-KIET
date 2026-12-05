@@ -3,16 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  User,
   Megaphone,
   Calendar,
   CheckCircle2,
-  ExternalLink,
   Shield,
   Loader2,
-  FileText,
-  Clock,
-  BadgeCheck,
   Check,
   Bell,
 } from 'lucide-react';
@@ -20,29 +15,11 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
-
-const DEFAULT_ADMIN_PANEL_URL = 'https://ieee-stb-kiet-9wg1.vercel.app';
-const LOCAL_ADMIN_PANEL_URL = 'http://localhost:3001';
-
-const resolveAdminPanelUrl = (isLocalBrowser = false): string => {
-  const envUrl = process.env.NEXT_PUBLIC_ADMIN_URL?.trim().replace(/\/+$/, '');
-  if (isLocalBrowser) {
-    return envUrl || LOCAL_ADMIN_PANEL_URL;
-  }
-  return envUrl && !envUrl.includes('localhost') ? envUrl : DEFAULT_ADMIN_PANEL_URL;
-};
+import { SubAdminControlCenter } from '../../components/dashboard/SubAdminControlCenter';
 
 export default function MemberDashboardPage() {
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
-  const [adminPanelUrl, setAdminPanelUrl] = useState<string>(() => resolveAdminPanelUrl(false));
-
-  useEffect(() => {
-    const hostname = window.location.hostname;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      setAdminPanelUrl(resolveAdminPanelUrl(true));
-    }
-  }, []);
+  const { user, role, isSuperAdmin, loading, logout } = useAuth();
 
   const [data, setData] = useState<{
     participations: any[];
@@ -159,7 +136,7 @@ export default function MemberDashboardPage() {
         </div>
 
         {/* Core Member Executive Switcher */}
-        {user.isCoreMember && (
+        {(user.isCoreMember || isSuperAdmin || Boolean(role)) && (
           <div className="relative neu-card rounded-3xl p-6 sm:p-7 border border-amber-300/40 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-gradient-to-r from-amber-500/10 via-[#e8edf5] to-blue-500/10">
             <CardGlow />
             <div className="flex items-center gap-4">
@@ -179,21 +156,20 @@ export default function MemberDashboardPage() {
                   You have administrative privileges for the IEEE Student Branch.
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Manage your branch domain, review submissions, and publish records from the dedicated admin dashboard.
+                  Manage your assigned branch workspaces directly below.
                 </p>
               </div>
             </div>
 
-            <a
-              href={adminPanelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="neu-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold text-white shrink-0"
-            >
-              Open Lead Admin Panel <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl neu-inset text-xs font-extrabold text-ieee-blue shrink-0">
+              <Shield className="w-3.5 h-3.5 text-ieee-cyan" />
+              <span>{isSuperAdmin ? 'Super Admin Access' : role?.name || 'Core Team'}</span>
+            </div>
           </div>
         )}
+
+        {/* Embedded Sub-Admin / Super Admin Controls directly inside Dashboard */}
+        <SubAdminControlCenter />
 
         {/* 1. MEMBERSHIP DETAILS */}
         <div className="neu-card-lg rounded-3xl p-8 bg-[#e8edf5] border border-white/80 relative">
