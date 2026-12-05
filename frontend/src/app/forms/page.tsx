@@ -7,7 +7,7 @@ import { ActiveFormsSection } from '../../components/ActiveFormsSection';
 
 const FormsContent: React.FC = () => {
   const params = useSearchParams();
-  const slug = params.get('slug') || undefined;
+  const slug = params.get('form') || params.get('slug') || undefined;
   return <ActiveFormsSection embedded={false} preferredSlug={slug} />;
 };
 

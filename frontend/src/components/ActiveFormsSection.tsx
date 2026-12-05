@@ -55,7 +55,7 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
   preferredSlug,
 }) => {
   const { data: res, isLoading } = useSWR('/forms/active', fetcher, { revalidateOnFocus: true });
-  const activeForms: PublicCustomForm[] = res?.data || [];
+  const activeForms: PublicCustomForm[] = Array.isArray(res?.data) ? res.data : [];
 
   const [selectedId, setSelectedId] = useState<string>('');
   const [values, setValues] = useState<Record<string, any>>({});

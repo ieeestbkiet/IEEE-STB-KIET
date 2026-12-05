@@ -18,11 +18,26 @@ import { DashboardModal, ErrorNotice, FIELD_INPUT_CLASS } from './DashboardShare
 
 interface FormFieldDef {
   id: string;
+  key?: string;
   label: string;
   type: 'text' | 'email' | 'phone' | 'number' | 'textarea' | 'select';
   required: boolean;
   options?: string[];
 }
+
+/**
+ * Resolves a field value from a FormSubmission document regardless of whether stored under
+ * `data[key]` (current backend schema) or legacy `responses[id]`.
+ */
+const getSubmissionFieldValue = (sub: any, field: FormFieldDef): string => {
+  const source = sub?.data || sub?.responses || {};
+  const val =
+    (field.key ? source[field.key] : undefined) ??
+    source[field.id] ??
+    '';
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+  return val === null || val === undefined ? '' : String(val);
+};
 
 interface CustomFormItem {
   _id: string;
@@ -56,15 +71,21 @@ export const FormsWorkspace: React.FC = () => {
   const [category, setCategory] = useState<'event_registration' | 'recruitment' | 'workshop'>('event_registration');
   const [saving, setSaving] = useState(false);
 
-  const loadForms = async () => {
+  const loadForms = async (preferredSelectedId?: string | null) => {
     setLoading(true);
     setError(null);
     try {
       const res = await api.get('/forms/admin');
       if (res.success && res.data) {
-        setForms(res.data);
-        if (!selectedId && res.data.length > 0) {
-          setSelectedId(res.data[0]._id);
+        const list: CustomFormItem[] = Array.isArray(res.data) ? res.data : [];
+        setForms(list);
+        const candidateId = preferredSelectedId !== undefined ? preferredSelectedId : selectedId;
+        if (list.length === 0) {
+          setSelectedId(null);
+        } else if (!candidateId || !list.some((f) => f._id === candidateId)) {
+          setSelectedId(list[0]._id);
+        } else if (preferredSelectedId) {
+          setSelectedId(preferredSelectedId);
         }
       }
     } catch (err: any) {
@@ -76,6 +97,7 @@ export const FormsWorkspace: React.FC = () => {
 
   useEffect(() => {
     loadForms();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -83,14 +105,35 @@ export const FormsWorkspace: React.FC = () => {
       setSubmissions([]);
       return;
     }
+    let cancelled = false;
     setLoadingSubs(true);
     api
       .get(`/forms/${selectedId}/submissions`)
       .then((res) => {
-        if (res.success && res.data) setSubmissions(res.data);
+        if (cancelled) return;
+        if (res.success && res.data) {
+          const list = Array.isArray(res.data)
+            ? res.data
+            : Array.isArray(res.data.submissions)
+            ? res.data.submissions
+            : [];
+          setSubmissions(list);
+        } else {
+          setSubmissions([]);
+        }
       })
-      .catch(() => {})
-      .finally(() => setLoadingSubs(false));
+      .catch((err: any) => {
+        if (!cancelled) {
+          setSubmissions([]);
+          setError(err.message || 'Failed to load form submissions');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSubs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedId]);
 
   const toggleActive = async (form: CustomFormItem) => {
@@ -106,8 +149,7 @@ export const FormsWorkspace: React.FC = () => {
     if (!confirm(`Delete form "${form.title}" and all responses?`)) return;
     try {
       await api.delete(`/forms/${form._id}`);
-      if (selectedId === form._id) setSelectedId(null);
-      await loadForms();
+      await loadForms(selectedId === form._id ? null : selectedId);
     } catch (err: any) {
       alert(err.message || 'Failed to delete form');
     }
@@ -118,6 +160,13 @@ export const FormsWorkspace: React.FC = () => {
     try {
       await api.delete(`/forms/submissions/${subId}`);
       setSubmissions((prev) => prev.filter((s) => s._id !== subId));
+      setForms((prev) =>
+        prev.map((f) =>
+          f._id === selectedId
+            ? { ...f, submissionCount: Math.max(0, (f.submissionCount || 1) - 1) }
+            : f
+        )
+      );
     } catch (err: any) {
       alert(err.message || 'Failed to delete submission');
     }
@@ -136,18 +185,17 @@ export const FormsWorkspace: React.FC = () => {
         successMessage: 'Your registration has been recorded!',
         isActive: true,
         fields: [
-          { id: 'full_name', label: 'Full Name', type: 'text', required: true },
-          { id: 'email', label: 'KIET Email', type: 'email', required: true },
-          { id: 'branch', label: 'Branch / Department', type: 'text', required: true },
-          { id: 'phone', label: 'Contact Number', type: 'phone', required: true },
+          { id: 'full_name', key: 'full_name', label: 'Full Name', type: 'text', required: true },
+          { id: 'kiet_email', key: 'kiet_email', label: 'KIET Email', type: 'email', required: true },
+          { id: 'branch_department', key: 'branch_department', label: 'Branch / Department', type: 'text', required: true },
+          { id: 'contact_number', key: 'contact_number', label: 'Contact Number', type: 'phone', required: true },
         ],
       };
       const res = await api.post('/forms', payload);
       setCreateOpen(false);
       setTitle('');
       setDescription('');
-      if (res.data?._id) setSelectedId(res.data._id);
-      await loadForms();
+      await loadForms(res.data?._id);
     } catch (err: any) {
       alert(err.message || 'Failed to create form');
     } finally {
@@ -164,7 +212,7 @@ export const FormsWorkspace: React.FC = () => {
     const rows = submissions.map((s) => {
       const vals = [
         new Date(s.createdAt).toLocaleString(),
-        ...cols.map((c) => String(s.responses?.[c.id] ?? '')),
+        ...cols.map((c) => getSubmissionFieldValue(s, c)),
       ].map((v) => `"${v.replace(/"/g, '""')}"`);
       return vals.join(',');
     });
@@ -322,10 +370,10 @@ export const FormsWorkspace: React.FC = () => {
                     className="neu-card-sm rounded-xl p-3 flex items-start justify-between gap-2 text-[11px] bg-[#e8edf5]"
                   >
                     <div className="space-y-0.5 min-w-0">
-                      {(activeForm?.fields || []).slice(0, 4).map((f) => (
-                        <p key={f.id} className="truncate">
+                      {(activeForm?.fields || []).map((f) => (
+                        <p key={f.key || f.id} className="truncate">
                           <span className="font-bold text-slate-700">{f.label}:</span>{' '}
-                          <span className="text-slate-600">{String(sub.responses?.[f.id] ?? '-')}</span>
+                          <span className="text-slate-600">{getSubmissionFieldValue(sub, f) || '-'}</span>
                         </p>
                       ))}
                       <p className="text-[10px] text-slate-400">
