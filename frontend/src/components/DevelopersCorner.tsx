@@ -25,8 +25,7 @@ export const LOCKED_DEVELOPER_PROFILES: DevProfile[] = [
     _id: '6aea3004a2897c779c80f9aa',
     name: 'Ankit Singh Tomar',
     role: 'Full-Stack Developer',
-    photoUrl:
-      'https://res.cloudinary.com/v1ap4ymi/image/upload/v1793732302/ieee-stb/developers/lnnq5shlgwsb9gzwx54e.png',
+    photoUrl: '',
     story:
       'Most college websites go stale the day the developer graduates. I wanted this one to outlive me.So built it in such a way that even I will no-loger part of the branch yet my juniors can manage and keep running the Branch. Because great branches deserve great tools.',
     githubUrl: 'https://github.com/TomHacker69',
@@ -144,7 +143,7 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
           {singleDev ? (
             <div>
               <div className="flex items-center gap-3 min-w-0">
-                <DevAvatar dev={singleDev} size="md" />
+                {singleDev.photoUrl && <DevAvatar dev={singleDev} size="md" />}
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-slate-900 leading-tight truncate">
                     {singleDev.name}
@@ -175,7 +174,7 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
                     className="flex items-center justify-between gap-2.5 p-2 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff] border border-white/60"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <DevAvatar dev={dev} size="sm" />
+                      {dev.photoUrl && <DevAvatar dev={dev} size="sm" />}
                       <div className="min-w-0">
                         {note ? (
                           <button
@@ -258,7 +257,7 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
-                <DevAvatar dev={selectedDev} size="lg" />
+                {selectedDev.photoUrl && <DevAvatar dev={selectedDev} size="lg" />}
                 <div className="min-w-0">
                   <h3 className="text-base font-bold text-slate-900 truncate">{selectedDev.name}</h3>
                   <p className="text-xs font-semibold text-ieee-blue truncate">{selectedDev.role}</p>
