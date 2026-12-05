@@ -87,7 +87,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">IEEE STB Admin Portal</h1>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Sign in with Super Admin or Sub-Admin credentials
+            Restricted Super Admin Portal Access
           </p>
         </div>
 
@@ -101,15 +101,17 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-              Email Address
+              Super Admin Email / ID
             </label>
             <div className="relative neu-inset rounded-2xl">
               <Mail className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                type="email"
+                type="text"
+                inputMode="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@ieee.org"
+                placeholder="nitin.saxena@kiet.edu"
                 required
                 className="w-full bg-transparent pl-11 pr-4 py-3 rounded-2xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
               />

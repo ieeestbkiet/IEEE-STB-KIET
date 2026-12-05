@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from './authMiddleware';
 import { SectionPermissions } from '../models/Role';
+import { isAllowedSuperAdminEmail } from '../utils/adminAuth';
 
 export type PermissionAction = keyof SectionPermissions; // 'view' | 'create' | 'edit' | 'delete' | 'publish'
 
@@ -13,7 +14,7 @@ export const requireSuperAdmin = (
     return res.status(401).json({ success: false, message: 'Authentication required' });
   }
 
-  if (!req.user.isSuperAdmin) {
+  if (!req.user.isSuperAdmin || !isAllowedSuperAdminEmail(req.user.email)) {
     return res.status(403).json({
       success: false,
       message: 'Access denied: Super Admin privilege required for this operation.',
@@ -30,7 +31,7 @@ export const requirePermission = (section: string, action: PermissionAction) => 
     }
 
     // Super Admin has unrestricted access to all operations
-    if (req.user.isSuperAdmin) {
+    if (req.user.isSuperAdmin && isAllowedSuperAdminEmail(req.user.email)) {
       return next();
     }
 

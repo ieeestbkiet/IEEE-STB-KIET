@@ -72,16 +72,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     return null;
   }
 
-  if (user && !isSuperAdmin && !role && pathname !== '/login') {
+  if (user && !isSuperAdmin && pathname !== '/login') {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-[#e8edf5] p-4">
         <div className="max-w-md w-full neu-card-lg rounded-3xl p-8 border border-white/80 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl neu-inset text-amber-600 flex items-center justify-center mx-auto">
             <Shield className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-extrabold text-slate-800">Administrative Role Required</h1>
+          <h1 className="text-lg font-extrabold text-slate-800">Super Admin Access Required</h1>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Signed in as <span className="font-bold text-slate-800">{user.email}</span>, but no sub-admin role is currently assigned to your account. Please contact the Super Administrator.
+            Signed in as <span className="font-bold text-slate-800">{user.email}</span>, which is not authorized for the Super Admin Panel. Please sign in with an authorized Super Admin credential.
           </p>
           <button
             onClick={logout}

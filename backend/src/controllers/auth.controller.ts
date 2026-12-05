@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { User } from '../models/User';
 import { Role } from '../models/Role';
@@ -6,6 +6,77 @@ import { Member } from '../models/Member';
 import { MembershipRecord } from '../models/MembershipRecord';
 import { getAuth } from '../config/firebase';
 import { logAudit } from '../utils/auditLogger';
+import {
+  DEVELOPER_ACCESS_EMAIL,
+  isAllowedSuperAdminEmail,
+  signDeveloperAdminToken,
+  verifyDeveloperAccessCredentials,
+} from '../utils/adminAuth';
+
+/**
+ * Authenticates the restricted developer Super Admin credential (`developer.access@admin`)
+ * and returns a signed short-lived session token.
+ */
+export const adminCredentialLogin = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body as { email?: string; password?: string };
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required',
+      });
+    }
+
+    if (!verifyDeveloperAccessCredentials(email, password)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Super Admin credentials.',
+      });
+    }
+
+    const superAdminRole = await Role.findOne({ name: 'Super Admin' });
+    let user = await User.findOne({ email: DEVELOPER_ACCESS_EMAIL }).populate('roleId');
+
+    if (!user) {
+      const created = await User.create({
+        firebaseUid: 'developer-access-admin',
+        email: DEVELOPER_ACCESS_EMAIL,
+        name: 'Developer Access',
+        roleId: superAdminRole?._id,
+        isSuperAdmin: true,
+        isActive: true,
+      });
+      user = await User.findById(created._id).populate('roleId');
+    } else if (!user.isSuperAdmin || !user.isActive || (!user.roleId && superAdminRole)) {
+      user.isSuperAdmin = true;
+      user.isActive = true;
+      if (!user.roleId && superAdminRole) {
+        user.roleId = superAdminRole._id as any;
+      }
+      await user.save();
+      user = await User.findById(user._id).populate('roleId');
+    }
+
+    const token = signDeveloperAdminToken(DEVELOPER_ACCESS_EMAIL);
+
+    return res.status(200).json({
+      success: true,
+      token,
+      data: {
+        _id: user!._id,
+        firebaseUid: user!.firebaseUid,
+        email: user!.email,
+        name: user!.name,
+        isSuperAdmin: true,
+        isActive: user!.isActive,
+        roleId: user!.roleId || null,
+      },
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 export const getMe = async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -19,11 +90,21 @@ export const getMe = async (req: AuthenticatedRequest, res: Response) => {
     }
 
     const emailLower = user.email.toLowerCase().trim();
+    const effectiveSuperAdmin = Boolean(user.isSuperAdmin && isAllowedSuperAdminEmail(emailLower));
+    const isAdminPortalRequest = req.headers['x-admin-portal'] === 'true';
+
+    if (isAdminPortalRequest && !effectiveSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Only authorized Super Admin accounts can sign in to the Super Admin Panel.',
+      });
+    }
+
     const memberDoc = await Member.findOne({ email: emailLower });
     const membershipRecord = await MembershipRecord.findOne({ userEmail: emailLower });
 
     // A user is verified if they are in the Member roster, have a MembershipRecord, or are a SuperAdmin / SubAdmin
-    const isMember = Boolean(memberDoc || membershipRecord || user.isSuperAdmin || user.roleId);
+    const isMember = Boolean(memberDoc || membershipRecord || effectiveSuperAdmin || user.roleId);
 
     if (!isMember) {
       return res.status(403).json({
@@ -33,11 +114,11 @@ export const getMe = async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    const isCoreMember = Boolean(memberDoc?.tier === 'core_team' || user.isSuperAdmin || user.roleId);
+    const isCoreMember = Boolean(memberDoc?.tier === 'core_team' || effectiveSuperAdmin || user.roleId);
     const designation =
       memberDoc?.designation ||
-      (membershipRecord ? membershipRecord.designation : user.isSuperAdmin ? 'Super Administrator' : 'IEEE Member');
-    const tier = memberDoc?.tier || (user.isSuperAdmin ? 'core_team' : 'regular_member');
+      (membershipRecord ? membershipRecord.designation : effectiveSuperAdmin ? 'Super Administrator' : 'IEEE Member');
+    const tier = memberDoc?.tier || (effectiveSuperAdmin ? 'core_team' : 'regular_member');
 
     // Sync member roster details to user document if changed
     if (memberDoc) {
@@ -70,7 +151,7 @@ export const getMe = async (req: AuthenticatedRequest, res: Response) => {
         name: user.name,
         department: user.department || memberDoc?.department,
         membershipId: user.membershipId || memberDoc?.membershipId || membershipRecord?.membershipId,
-        isSuperAdmin: user.isSuperAdmin,
+        isSuperAdmin: effectiveSuperAdmin,
         isActive: user.isActive,
         roleId: user.roleId || null,
         isCoreMember,
@@ -97,9 +178,10 @@ export const syncUser = async (req: AuthenticatedRequest, res: Response) => {
     }
 
     const emailLower = user.email.toLowerCase().trim();
+    const effectiveSuperAdmin = Boolean(user.isSuperAdmin && isAllowedSuperAdminEmail(emailLower));
     const memberDoc = await Member.findOne({ email: emailLower });
     const membershipRecord = await MembershipRecord.findOne({ userEmail: emailLower });
-    const isMember = Boolean(memberDoc || membershipRecord || user.isSuperAdmin || user.roleId);
+    const isMember = Boolean(memberDoc || membershipRecord || effectiveSuperAdmin || user.roleId);
 
     if (!isMember) {
       return res.status(403).json({

@@ -45,9 +45,9 @@ const seedSuperAdmin = async () => {
 
   // 3. Credentials from ENV or CLI arguments
   const args = process.argv.slice(2);
-  const email = (args[0] || process.env.SUPERADMIN_EMAIL || 'admin@ieee.org').toLowerCase().trim();
-  const password = args[1] || process.env.SUPERADMIN_PASSWORD || 'Admin@IEEE2026!';
-  const name = args[2] || process.env.SUPERADMIN_NAME || 'Super Administrator';
+  const email = (args[0] || process.env.SUPERADMIN_EMAIL || 'nitin.saxena@kiet.edu').toLowerCase().trim();
+  const password = args[1] || process.env.SUPERADMIN_PASSWORD || '';
+  const name = args[2] || process.env.SUPERADMIN_NAME || 'Dr. Nitin Kumar Saxena';
 
   if (!email || !password) {
     console.error('❌ Error: SUPERADMIN_EMAIL and SUPERADMIN_PASSWORD must be provided.');

@@ -20,7 +20,12 @@ export const getApiBaseUrl = (): string => {
 export const getAuthToken = async (): Promise<string | null> => {
   if (typeof window !== 'undefined') {
     const devToken = localStorage.getItem('dev_admin_token');
-    if (devToken) return devToken;
+    if (devToken) {
+      if (devToken.startsWith('adm1.')) {
+        return devToken;
+      }
+      localStorage.removeItem('dev_admin_token');
+    }
   }
 
   // 1. Wait for Firebase Auth to finish resolving initial auth state from storage
@@ -54,6 +59,7 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  headers.set('x-admin-portal', 'true');
 
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
@@ -83,6 +89,9 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   }
 
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && typeof window !== 'undefined') {
+    localStorage.removeItem('dev_admin_token');
+  }
   if (!response.ok) {
     throw new Error(data.message || `Request failed with status ${response.status}`);
   }

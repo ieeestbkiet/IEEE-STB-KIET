@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware';
 import { requireSuperAdmin } from '../middleware/rbacMiddleware';
 import {
+  adminCredentialLogin,
   getMe,
   syncUser,
   listSubAdmins,
@@ -12,6 +13,7 @@ import {
 
 const router = Router();
 
+router.post('/admin-login', adminCredentialLogin);
 router.get('/me', authenticate, getMe);
 router.post('/sync', authenticate, syncUser);
 
