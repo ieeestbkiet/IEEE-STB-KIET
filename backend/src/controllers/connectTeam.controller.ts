@@ -153,14 +153,126 @@ export const getTeamMessagesAdmin = async (_req: AuthenticatedRequest, res: Resp
   }
 };
 
+interface AnnouncementEmailStatus {
+  requested: boolean;
+  smtpConfigured: boolean;
+  sentViaSmtp: boolean;
+  recipientEmailCount: number;
+  recipientEmails: string[];
+  gmailComposeUrl?: string;
+  campaignId?: string;
+  error?: string;
+}
+
+/**
+ * Dispatches an email copy for a published team announcement via SMTP when configured,
+ * otherwise builds a prefilled Gmail compose link and records the EmailCampaign audit log.
+ */
+async function dispatchAnnouncementEmail(params: {
+  title: string;
+  body: string;
+  audience: MessageAudience;
+  priority: MessagePriority;
+  recipientEmails: string[];
+  user?: AuthenticatedRequest['user'];
+}): Promise<AnnouncementEmailStatus> {
+  const { title, body, audience, priority, recipientEmails, user } = params;
+  const smtpConfigured = isSmtpConfigured();
+
+  if (recipientEmails.length === 0) {
+    return {
+      requested: true,
+      smtpConfigured,
+      sentViaSmtp: false,
+      recipientEmailCount: 0,
+      recipientEmails: [],
+    };
+  }
+
+  const priorityPrefix =
+    priority === 'urgent' ? '[URGENT] ' : priority === 'important' ? '[Important] ' : '';
+  const emailSubject = `${priorityPrefix}${title}`;
+  const dashboardUrl = `${process.env.FRONTEND_URL || 'https://ieee-stb-kiet-eight.vercel.app'}/dashboard`;
+  const priorityLabel =
+    priority === 'urgent'
+      ? 'URGENT TEAM ANNOUNCEMENT'
+      : priority === 'important'
+      ? 'IMPORTANT TEAM ANNOUNCEMENT'
+      : 'TEAM ANNOUNCEMENT';
+  const emailPlainBody = `${priorityLabel} — IEEE Student Branch KIET (STB11398)\n\n${body}\n\nView & acknowledge this announcement in your Member Dashboard:\n${dashboardUrl}`;
+  const htmlBody = buildBrandedEmailHtml(
+    emailSubject,
+    body,
+    'Open Member Dashboard',
+    dashboardUrl
+  );
+  const campaignAudience = audience === 'selected_members' ? 'custom' : audience;
+  const senderEmail = smtpConfigured
+    ? process.env.SMTP_FROM || process.env.SMTP_USER || OFFICIAL_SENDER_EMAIL
+    : OFFICIAL_SENDER_EMAIL;
+
+  let deliveryMethod: 'smtp' | 'gmail_draft' = smtpConfigured ? 'smtp' : 'gmail_draft';
+  let status: 'sent' | 'failed' | 'draft_opened' = smtpConfigured ? 'sent' : 'draft_opened';
+  let errorMessage = '';
+  let gmailComposeUrl: string | undefined;
+
+  if (smtpConfigured) {
+    try {
+      const transporter = createSmtpTransporter();
+      await transporter.sendMail({
+        from: `"IEEE Student Branch KIET" <${senderEmail}>`,
+        to: recipientEmails.length === 1 ? recipientEmails[0] : senderEmail,
+        bcc: recipientEmails.length > 1 ? recipientEmails : undefined,
+        replyTo: OFFICIAL_SENDER_EMAIL,
+        subject: emailSubject,
+        text: emailPlainBody,
+        html: htmlBody,
+      });
+    } catch (smtpError: any) {
+      status = 'failed';
+      errorMessage = smtpError?.message || 'SMTP delivery failed';
+      gmailComposeUrl = buildGmailComposeUrl(recipientEmails, emailSubject, emailPlainBody);
+    }
+  } else {
+    gmailComposeUrl = buildGmailComposeUrl(recipientEmails, emailSubject, emailPlainBody);
+  }
+
+  const campaign = await EmailCampaign.create({
+    subject: emailSubject,
+    textBody: emailPlainBody,
+    htmlBody,
+    audienceType: campaignAudience,
+    toAddresses: recipientEmails,
+    senderEmail,
+    deliveryMethod,
+    status,
+    errorMessage,
+    createdBy: user?._id,
+    createdByName: user?.name || 'Super Admin',
+    createdByEmail: user?.email || '',
+  });
+
+  return {
+    requested: true,
+    smtpConfigured,
+    sentViaSmtp: status === 'sent',
+    recipientEmailCount: recipientEmails.length,
+    recipientEmails,
+    gmailComposeUrl,
+    campaignId: (campaign._id as any).toString(),
+    error: errorMessage || undefined,
+  };
+}
+
 export const createTeamMessage = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { title, body, audience, priority, memberIds } = req.body as {
+    const { title, body, audience, priority, memberIds, sendEmail } = req.body as {
       title?: string;
       body?: string;
       audience?: MessageAudience;
       priority?: MessagePriority;
       memberIds?: string[];
+      sendEmail?: boolean;
     };
 
     if (!title?.trim() || !body?.trim()) {
@@ -174,6 +286,7 @@ export const createTeamMessage = async (req: AuthenticatedRequest, res: Response
       audience === 'core_members' || audience === 'selected_members' ? audience : 'all_members';
     const resolvedPriority: MessagePriority =
       priority === 'important' || priority === 'urgent' ? priority : 'normal';
+    const shouldSendEmail = Boolean(sendEmail);
 
     let targetMembers: any[] = [];
     if (resolvedAudience === 'selected_members') {
@@ -207,21 +320,63 @@ export const createTeamMessage = async (req: AuthenticatedRequest, res: Response
       recipientMemberIds,
       recipientEmails,
       recipientCount: targetMembers.length,
+      emailSent: false,
+      emailDeliveryMethod: 'none',
+      emailRecipientCount: 0,
       createdBy: req.user?._id,
       createdByName: req.user?.name || 'Super Admin',
       createdByEmail: req.user?.email || '',
     });
 
+    let emailStatus: AnnouncementEmailStatus = {
+      requested: false,
+      smtpConfigured: isSmtpConfigured(),
+      sentViaSmtp: false,
+      recipientEmailCount: recipientEmails.length,
+      recipientEmails,
+    };
+
+    if (shouldSendEmail) {
+      emailStatus = await dispatchAnnouncementEmail({
+        title: title.trim(),
+        body: body.trim(),
+        audience: resolvedAudience,
+        priority: resolvedPriority,
+        recipientEmails,
+        user: req.user,
+      });
+
+      if (recipientEmails.length > 0) {
+        msg.emailSent = emailStatus.sentViaSmtp;
+        msg.emailDeliveryMethod = emailStatus.sentViaSmtp ? 'smtp' : 'gmail_draft';
+        msg.emailRecipientCount = recipientEmails.length;
+        await msg.save();
+      }
+    }
+
     await logAudit(req, 'CREATE', 'connect_team', (msg._id as any).toString(), {
       title: msg.title,
       audience: resolvedAudience,
       recipientCount: targetMembers.length,
+      emailRequested: shouldSendEmail,
+      emailSentViaSmtp: emailStatus.sentViaSmtp,
     });
+
+    const responseMessage = !shouldSendEmail
+      ? 'In-app team message dispatched'
+      : recipientEmails.length === 0
+      ? 'In-app message published (no email addresses found for selected recipients)'
+      : emailStatus.sentViaSmtp
+      ? `In-app announcement published & email sent to ${recipientEmails.length} recipient(s)`
+      : emailStatus.error
+      ? 'In-app announcement published; SMTP failed, Gmail draft prepared'
+      : 'In-app announcement published & Gmail compose draft prepared';
 
     return res.status(201).json({
       success: true,
-      message: 'In-app team message dispatched',
+      message: responseMessage,
       data: msg,
+      emailStatus,
     });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });

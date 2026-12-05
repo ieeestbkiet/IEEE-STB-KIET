@@ -18,6 +18,9 @@ export interface ITeamMessage extends Document {
   recipientMemberIds: Types.ObjectId[];
   recipientEmails: string[];
   recipientCount: number;
+  emailSent?: boolean;
+  emailDeliveryMethod?: 'none' | 'smtp' | 'gmail_draft';
+  emailRecipientCount?: number;
   createdBy?: Types.ObjectId;
   createdByName: string;
   createdByEmail: string;
@@ -55,6 +58,9 @@ const TeamMessageSchema = new Schema<ITeamMessage>(
     recipientMemberIds: [{ type: Schema.Types.ObjectId, ref: 'Member' }],
     recipientEmails: [{ type: String, lowercase: true, trim: true }],
     recipientCount: { type: Number, default: 0 },
+    emailSent: { type: Boolean, default: false },
+    emailDeliveryMethod: { type: String, enum: ['none', 'smtp', 'gmail_draft'], default: 'none' },
+    emailRecipientCount: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
     createdByName: { type: String, default: 'Super Admin' },
     createdByEmail: { type: String, default: '' },

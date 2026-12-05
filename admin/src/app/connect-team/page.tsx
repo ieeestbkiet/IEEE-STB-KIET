@@ -195,9 +195,13 @@ export default function ConnectTeamPage() {
     );
   };
 
+  const [alsoSendEmail, setAlsoSendEmail] = useState(true);
+  const [pendingGmailUrl, setPendingGmailUrl] = useState<string | null>(null);
+
   const handleSendInApp = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    setPendingGmailUrl(null);
     if (!msgTitle.trim() || !msgBody.trim()) {
       setFeedback({ type: 'err', text: 'Please enter both message title and content.' });
       return;
@@ -209,17 +213,35 @@ export default function ConnectTeamPage() {
 
     setSendingMsg(true);
     try {
-      await api.post('/connect-team/messages', {
+      const res: any = await api.post('/connect-team/messages', {
         title: msgTitle.trim(),
         body: msgBody.trim(),
         audience,
         priority,
         memberIds: audience === 'selected_members' ? selectedIds : undefined,
+        sendEmail: alsoSendEmail,
       });
       setMsgTitle('');
       setMsgBody('');
       setSelectedIds([]);
-      setFeedback({ type: 'ok', text: `In-app announcement sent to ${targetCount} recipient(s).` });
+
+      const emailStatus = res?.emailStatus;
+      if (alsoSendEmail && emailStatus?.sentViaSmtp) {
+        setFeedback({
+          type: 'ok',
+          text: `In-app announcement sent to ${targetCount} recipient(s) & email delivered to ${emailStatus.recipientEmailCount} email address(es).`,
+        });
+      } else if (alsoSendEmail && emailStatus?.gmailComposeUrl) {
+        setPendingGmailUrl(emailStatus.gmailComposeUrl);
+        window.open(emailStatus.gmailComposeUrl, '_blank', 'noopener,noreferrer');
+        setFeedback({
+          type: 'ok',
+          text: `In-app announcement sent to ${targetCount} recipient(s). Prefilled Gmail composer opened for ${emailStatus.recipientEmailCount} email(s) (or use the link below if popups are blocked).`,
+        });
+      } else {
+        setFeedback({ type: 'ok', text: `In-app announcement sent to ${targetCount} recipient(s).` });
+      }
+
       await loadAll(true);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Failed to send in-app message.' });
@@ -589,13 +611,50 @@ export default function ConnectTeamPage() {
                 />
               </div>
 
+              <label className="flex items-start gap-3 p-3 rounded-2xl neu-inset cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={alsoSendEmail}
+                  onChange={(e) => setAlsoSendEmail(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-[#00629b] cursor-pointer"
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-extrabold text-slate-800">
+                    Also send announcement email to recipients ({targetCount})
+                  </span>
+                  <span className="block text-[10px] text-slate-500 mt-0.5 leading-relaxed">
+                    Dispatches email directly alongside the in-app alert (or opens a prefilled Gmail composer if SMTP is inactive).
+                  </span>
+                </div>
+              </label>
+
+              {pendingGmailUrl && (
+                <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-emerald-800">
+                    Gmail draft prepared for recipients.
+                  </span>
+                  <a
+                    href={pendingGmailUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap transition"
+                  >
+                    Open Gmail Draft
+                  </a>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={sendingMsg}
                 className="w-full neu-btn-primary py-3 rounded-2xl text-xs font-bold text-white flex items-center justify-center gap-2 transition disabled:opacity-50"
               >
                 {sendingMsg ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                <span>Publish In-App Message ({targetCount})</span>
+                <span>
+                  {alsoSendEmail
+                    ? `Publish Announcement & Email (${targetCount})`
+                    : `Publish In-App Message (${targetCount})`}
+                </span>
               </button>
             </form>
 
@@ -626,6 +685,16 @@ export default function ConnectTeamPage() {
                           <span className="text-[10px] font-bold text-slate-600 neu-pill px-2.5 py-0.5">
                             {AUDIENCE_LABELS[m.audience]} ({m.recipientCount})
                           </span>
+                          {(m as any).emailDeliveryMethod === 'smtp' && (
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                              Email Sent
+                            </span>
+                          )}
+                          {(m as any).emailDeliveryMethod === 'gmail_draft' && (
+                            <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
+                              Gmail Drafted
+                            </span>
+                          )}
                           <span className="text-[10px] text-slate-400">
                             {new Date(m.createdAt).toLocaleString()}
                           </span>

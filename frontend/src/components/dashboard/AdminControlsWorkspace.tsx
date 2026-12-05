@@ -37,6 +37,8 @@ export const AdminControlsWorkspace: React.FC = () => {
   const [msgBody, setMsgBody] = useState('');
   const [audience, setAudience] = useState<'all_members' | 'core_members'>('all_members');
   const [priority, setPriority] = useState<'normal' | 'important' | 'urgent'>('normal');
+  const [alsoSendEmail, setAlsoSendEmail] = useState(true);
+  const [noticeFeedback, setNoticeFeedback] = useState<{ text: string; gmailUrl?: string } | null>(null);
   const [sending, setSending] = useState(false);
 
   const loadData = async () => {
@@ -90,15 +92,33 @@ export const AdminControlsWorkspace: React.FC = () => {
     e.preventDefault();
     if (!msgTitle.trim() || !msgBody.trim()) return;
     setSending(true);
+    setNoticeFeedback(null);
     try {
-      await api.post('/connect-team/messages', {
+      const res: any = await api.post('/connect-team/messages', {
         title: msgTitle.trim(),
         body: msgBody.trim(),
         audience,
         priority,
+        sendEmail: alsoSendEmail,
       });
       setMsgTitle('');
       setMsgBody('');
+
+      const emailStatus = res?.emailStatus;
+      if (alsoSendEmail && emailStatus?.sentViaSmtp) {
+        setNoticeFeedback({
+          text: `In-app notice published & email delivered to ${emailStatus.recipientEmailCount} recipient(s).`,
+        });
+      } else if (alsoSendEmail && emailStatus?.gmailComposeUrl) {
+        window.open(emailStatus.gmailComposeUrl, '_blank', 'noopener,noreferrer');
+        setNoticeFeedback({
+          text: `In-app notice published & Gmail compose prepared for ${emailStatus.recipientEmailCount} recipient(s).`,
+          gmailUrl: emailStatus.gmailComposeUrl,
+        });
+      } else {
+        setNoticeFeedback({ text: 'In-app team notice published.' });
+      }
+
       await loadData();
     } catch (err: any) {
       alert(err.message || 'Failed to send announcement');
@@ -227,13 +247,39 @@ export const AdminControlsWorkspace: React.FC = () => {
               placeholder="Write announcement details..."
               className={FIELD_INPUT_CLASS}
             />
+            <label className="flex items-start gap-2.5 p-2.5 rounded-xl neu-card-sm bg-[#e8edf5] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={alsoSendEmail}
+                onChange={(e) => setAlsoSendEmail(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-[#00629b] cursor-pointer"
+              />
+              <span className="text-[11px] font-bold text-slate-700 leading-snug">
+                Also send email to team recipients simultaneously
+              </span>
+            </label>
+            {noticeFeedback && (
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-emerald-800">{noticeFeedback.text}</span>
+                {noticeFeedback.gmailUrl && (
+                  <a
+                    href={noticeFeedback.gmailUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold whitespace-nowrap"
+                  >
+                    Open Gmail Draft
+                  </a>
+                )}
+              </div>
+            )}
             <button
               type="submit"
               disabled={sending}
               className="neu-btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{sending ? 'Sending...' : 'Publish Notice'}</span>
+              <span>{sending ? 'Sending...' : alsoSendEmail ? 'Publish & Email Notice' : 'Publish Notice'}</span>
             </button>
           </form>
 
@@ -245,6 +291,11 @@ export const AdminControlsWorkspace: React.FC = () => {
                   <p className="text-[11px] text-slate-600 line-clamp-2">{m.body}</p>
                   <p className="text-[10px] text-slate-400 mt-1">
                     {m.audience} • Ack: {m.acknowledgedBy?.length || 0} / {m.recipientCount || 0}
+                    {m.emailDeliveryMethod === 'smtp'
+                      ? ' • Email Sent'
+                      : m.emailDeliveryMethod === 'gmail_draft'
+                      ? ' • Gmail Drafted'
+                      : ''}
                   </p>
                 </div>
                 <button
