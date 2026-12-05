@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
-import { Play, Pause, Volume2, VolumeX, UserCheck, Video } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, UserCheck } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { SectionHeader } from './SectionHeader';
 import { CardGlow } from './CardGlow';
@@ -250,8 +250,8 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
         )}
       </div>
 
-      {/* Guest Details Footer */}
-      <div className="pt-3 flex-1 flex flex-col justify-between gap-2 min-h-0">
+      {/* Guest Details */}
+      <div className="pt-3 flex-1 flex flex-col justify-start min-h-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-start gap-1.5 text-[11px] font-extrabold text-ieee-blue max-w-full">
             <UserCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -273,19 +273,6 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
               {talk.topic}
             </p>
           )}
-        </div>
-
-        <div className="pt-2 border-t border-slate-300/40 flex items-center justify-between text-[11px] font-bold text-slate-500">
-          <span className="inline-flex items-center gap-1 text-ieee-blue">
-            <Video className="w-3.5 h-3.5" />
-            <span>
-              {isAudible
-                ? 'Audio Playing · Enlarged'
-                : audioBlockedByBrowser
-                ? 'Click Card for Audio'
-                : 'Hover to Unmute & Expand'}
-            </span>
-          </span>
         </div>
       </div>
     </div>
@@ -386,7 +373,7 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
                 setSingleHovered(false);
                 setMutedOnHoverKey(null);
               }}
-              className={`w-[300px] sm:w-[360px] h-[355px] sm:h-[375px] transition-transform duration-300 ease-out origin-center ${
+              className={`w-[300px] sm:w-[360px] h-[320px] sm:h-[340px] transition-transform duration-300 ease-out origin-center ${
                 singleSoundOn ? 'scale-[1.12] sm:scale-[1.24] z-30' : 'scale-100'
               }`}
             >
@@ -422,7 +409,7 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
             viewportMaxWidthClassName="max-w-[960px]"
             controlsMaxWidthClassName="max-w-[960px]"
             viewportPaddingClassName="py-16 sm:py-24"
-            cardClassName="w-[270px] sm:w-[340px] h-[355px] sm:h-[375px]"
+            cardClassName="w-[270px] sm:w-[340px] h-[320px] sm:h-[340px]"
             ariaLabel="Expert Talk Carousel showing centered video card with diffused side cards sliding from left to right"
             hintText="Hover any video card to unmute & enlarge · Drag or use arrows to scroll"
             prevAriaLabel="Scroll previous expert talks"
