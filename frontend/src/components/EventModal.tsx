@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, ExternalLink, MapPin, Tag, X } from 'lucide-react';
 import { formatSafeDate, safeExternalUrl } from '../lib/format';
 
@@ -13,6 +13,12 @@ interface EventModalProps {
  * Full-detail Neumorphic modal for inspecting an event summary and cover photo.
  */
 export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [event?._id, event?.coverImage]);
+
   useEffect(() => {
     if (!event) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -24,8 +30,14 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
 
   if (!event) return null;
 
+  const hasCover = Boolean(event.coverImage && !imgFailed);
+  const registrationUrl = event.registrationLink ? safeExternalUrl(event.registrationLink) : '#';
+
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={event.title || 'Event summary'}
       className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -33,12 +45,13 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
         className="max-w-xl w-full rounded-3xl bg-[#e8edf5] shadow-[12px_12px_28px_rgba(15,23,42,0.25),-8px_-8px_20px_rgba(255,255,255,0.6)] border border-white/80 overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {event.coverImage && (
+        {hasCover && (
           <div className="w-full max-h-72 bg-slate-900/5 overflow-hidden relative shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={event.coverImage}
               alt={event.title}
+              onError={() => setImgFailed(true)}
               className="w-full h-full object-cover object-top"
             />
             <button
@@ -53,7 +66,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
         )}
 
         <div className="p-6 space-y-4 overflow-y-auto">
-          {!event.coverImage && (
+          {!hasCover && (
             <div className="flex justify-end">
               <button
                 type="button"
@@ -91,9 +104,9 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
             </div>
           </div>
 
-          {event.registrationLink && event.status !== 'past' && (
+          {registrationUrl !== '#' && event.status !== 'past' && (
             <a
-              href={safeExternalUrl(event.registrationLink)}
+              href={registrationUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-3 rounded-xl text-xs font-bold text-white neu-btn-primary text-center flex items-center justify-center gap-2 transition shadow-md"

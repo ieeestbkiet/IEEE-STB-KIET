@@ -3,6 +3,7 @@
 import React, { useCallback } from "react";
 import { Calendar } from "lucide-react";
 import { CardGlow } from "./CardGlow";
+import { FallbackImage } from "./FallbackImage";
 import { SpotlightCarousel } from "./SpotlightCarousel";
 
 export interface GalleryEventItem {
@@ -90,20 +91,18 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
 
             <div className="space-y-3">
               {/* Cover Photo */}
-              <div className="h-56 sm:h-[264px] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#dbe5f2] to-[#cbd8ea] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80">
-                {evt.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={evt.coverImage}
-                    alt={evt.title}
-                    draggable={false}
-                    className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-ieee-blue font-extrabold text-sm tracking-widest">
-                    IEEE EVENT
-                  </div>
-                )}
+              <div className="h-56 sm:h-[264px] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#dbe5f2] to-[#cbd8ea] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80 relative">
+                <FallbackImage
+                  src={evt.coverImage}
+                  alt={evt.title}
+                  draggable={false}
+                  className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                  fallback={
+                    <div className="w-full h-full flex items-center justify-center text-ieee-blue font-extrabold text-sm tracking-widest">
+                      IEEE EVENT
+                    </div>
+                  }
+                />
               </div>
 
               {/* Date Pill */}

@@ -142,8 +142,18 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
           alt="IEEE Student Branch KIET Group Photo"
           decoding="sync"
           fetchPriority="high"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = '1';
+              img.removeAttribute('srcset');
+              img.removeAttribute('sizes');
+              img.src =
+                'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
+            }
+          }}
           style={{ objectPosition: 'center 6%', transform: 'translate3d(0, 0, 0) scale(1.015)' }}
-          className="w-full h-full object-cover select-none will-change-transform"
+          className="w-full h-full object-cover select-none will-change-transform bg-gradient-to-br from-[#001a38] via-[#002855] to-[#00629b]"
         />
 
         {/* Initial Dark Readability Scrim (fades away smoothly as user scrolls) */}

@@ -6,8 +6,10 @@ import useSWR from 'swr';
 import { motion, useReducedMotion } from 'motion/react';
 import { Mail, MapPin, ExternalLink, Code2, Linkedin, Instagram } from 'lucide-react';
 import { fetcher } from '../lib/api';
+import { safeExternalUrl } from '../lib/format';
 import { DevelopersCornerCard, LOCKED_DEVELOPER_PROFILES } from './DevelopersCorner';
 import { CardGlow } from './CardGlow';
+import { FallbackImage } from './FallbackImage';
 import { BackgroundCubesGrid } from './ui/background-cubes-grid';
 
 const BranchContactRows: React.FC<{ address?: string; email?: string; compact?: boolean }> = ({
@@ -60,9 +62,13 @@ export const Footer: React.FC = () => {
   const email = footerContent.email || '';
   const copyright = footerContent.copyright || `© ${new Date().getFullYear()} IEEE Student Branch.`;
   const disclaimer = footerContent.disclaimer || '';
-  const linkedinUrl =
-    footerContent.linkedin_url || 'https://www.linkedin.com/in/ieee-stb-kiet-664263433/';
-  const instagramUrl = footerContent.instagram_url || 'https://www.instagram.com/ieee.kiet';
+  const contactEmail = email || 'ieee_stb@kiet.edu';
+  const linkedinUrl = safeExternalUrl(
+    footerContent.linkedin_url || 'https://www.linkedin.com/in/ieee-stb-kiet-664263433/'
+  );
+  const instagramUrl = safeExternalUrl(
+    footerContent.instagram_url || 'https://www.instagram.com/ieee.kiet'
+  );
   const socialLinks = [
     {
       href: linkedinUrl,
@@ -76,7 +82,7 @@ export const Footer: React.FC = () => {
       hoverClass: 'hover:text-pink-600',
       Icon: Instagram,
     },
-  ].filter((item) => Boolean(item.href));
+  ].filter((item) => Boolean(item.href && item.href !== '#'));
 
   const footerRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -164,6 +170,8 @@ export const Footer: React.FC = () => {
     <footer ref={footerRef} className="relative z-20 overflow-hidden bg-[#e8edf5] transition-colors">
       <motion.div
         aria-hidden={!visible}
+        // @ts-expect-error inert boolean attribute supported in modern browsers
+        inert={!visible ? '' : undefined}
         initial={prefersReducedMotion ? false : { opacity: 0, y: 56, scale: 0.98 }}
         animate={
           visible
@@ -215,8 +223,12 @@ export const Footer: React.FC = () => {
             <CardGlow />
             <div className="flex items-center gap-3">
               <div className="p-1 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logoUrl} alt="IEEE Logo" className="h-8 w-auto object-contain rounded-lg" />
+                <FallbackImage
+                  src={logoUrl}
+                  fallbackSrc="/logo.jpg"
+                  alt="IEEE Logo"
+                  className="h-8 w-auto object-contain rounded-lg"
+                />
               </div>
               <div>
                 <span className="font-extrabold text-slate-900 text-sm tracking-wide block">IEEE STB</span>
@@ -329,12 +341,12 @@ export const Footer: React.FC = () => {
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
           <p className="text-center md:text-left">{copyright}</p>
           <a
-            href="mailto:ieee_stb@kiet.edu"
+            href={`mailto:${contactEmail}`}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff] border border-white/80 text-[11px] text-slate-600 hover:text-ieee-blue transition"
           >
             <Mail className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
             <span className="font-semibold text-slate-700">Contact Us:</span>
-            <span className="font-bold text-ieee-blue">ieee_stb@kiet.edu</span>
+            <span className="font-bold text-ieee-blue">{contactEmail}</span>
           </a>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#e8edf5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] border border-white/80 text-[11px] text-slate-600">
             <Code2 className="w-3.5 h-3.5 text-ieee-blue" />

@@ -163,19 +163,26 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
     }
   };
 
+  const getFieldId = (fieldId: string) => `form-${currentForm._id}-${fieldId}`;
+
   const renderFieldInput = (field: PublicFormField) => {
     const val = values[field.key] ?? (field.type === 'checkbox' ? false : '');
+    const fieldId = getFieldId(field.id);
     const commonClasses =
       'w-full px-4 py-3 rounded-xl neu-inset text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-ieee-blue';
 
     if (field.type === 'textarea') {
       return (
         <textarea
+          id={fieldId}
           rows={3}
           required={field.required}
           value={val}
           placeholder={field.placeholder || ''}
-          onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+          onChange={(e) => {
+            if (errorMsg) setErrorMsg(null);
+            setValues((prev) => ({ ...prev, [field.key]: e.target.value }));
+          }}
           className={`${commonClasses} resize-y`}
         />
       );
@@ -184,9 +191,13 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
     if (field.type === 'select') {
       return (
         <select
+          id={fieldId}
           required={field.required}
           value={val}
-          onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+          onChange={(e) => {
+            if (errorMsg) setErrorMsg(null);
+            setValues((prev) => ({ ...prev, [field.key]: e.target.value }));
+          }}
           className={commonClasses}
         >
           <option value="">Select {field.label}...</option>
@@ -202,15 +213,18 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
     if (field.type === 'checkbox') {
       return (
         <label
-          htmlFor={`form-field-${field.id}`}
+          htmlFor={fieldId}
           className="flex items-center gap-3 px-4 py-3 rounded-xl neu-inset text-sm font-semibold text-slate-800 cursor-pointer"
         >
           <input
-            id={`form-field-${field.id}`}
+            id={fieldId}
             type="checkbox"
             required={field.required}
             checked={Boolean(val)}
-            onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.checked }))}
+            onChange={(e) => {
+              if (errorMsg) setErrorMsg(null);
+              setValues((prev) => ({ ...prev, [field.key]: e.target.checked }));
+            }}
             className="w-4 h-4 rounded text-ieee-blue"
           />
           <span>
@@ -230,11 +244,15 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
 
     return (
       <input
+        id={fieldId}
         type={htmlType}
         required={field.required}
         value={val}
         placeholder={field.placeholder || ''}
-        onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+        onChange={(e) => {
+          if (errorMsg) setErrorMsg(null);
+          setValues((prev) => ({ ...prev, [field.key]: e.target.value }));
+        }}
         className={commonClasses}
       />
     );
@@ -260,6 +278,7 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
               <button
                 key={f._id}
                 type="button"
+                aria-pressed={f._id === currentForm._id}
                 onClick={() => setSelectedId(f._id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                   f._id === currentForm._id
@@ -307,7 +326,10 @@ export const ActiveFormsSection: React.FC<ActiveFormsSectionProps> = ({
                     return (
                       <div key={field.id} className={fullWidth ? 'sm:col-span-2' : ''}>
                         {field.type !== 'checkbox' && (
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                          <label
+                            htmlFor={getFieldId(field.id)}
+                            className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+                          >
                             {field.label} {field.required && <span className="text-red-500">*</span>}
                           </label>
                         )}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Code2, Github, Linkedin, Globe, X } from 'lucide-react';
+import { safeExternalUrl } from '../lib/format';
 import { CardGlow } from './CardGlow';
 
 export interface DevProfile {
@@ -42,36 +43,45 @@ interface DevelopersCornerCardProps {
 const getSocialLinks = (dev: DevProfile) =>
   [
     {
-      href: dev.githubUrl,
+      href: dev.githubUrl ? safeExternalUrl(dev.githubUrl) : '',
       label: 'GitHub',
       hoverClass: 'hover:text-slate-900',
       Icon: Github,
     },
     {
-      href: dev.linkedinUrl,
+      href: dev.linkedinUrl ? safeExternalUrl(dev.linkedinUrl) : '',
       label: 'LinkedIn',
       hoverClass: 'hover:text-ieee-blue',
       Icon: Linkedin,
     },
     {
-      href: dev.portfolioUrl,
+      href: dev.portfolioUrl ? safeExternalUrl(dev.portfolioUrl) : '',
       label: 'Website',
       hoverClass: 'hover:text-ieee-cyan',
       Icon: Globe,
     },
-  ].filter((item): item is { href: string; label: string; hoverClass: string; Icon: typeof Github } => Boolean(item.href));
+  ].filter(
+    (item): item is { href: string; label: string; hoverClass: string; Icon: typeof Github } =>
+      Boolean(item.href && item.href !== '#')
+  );
 
 const DevAvatar: React.FC<{
   dev: DevProfile;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ dev, size = 'md' }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [dev.photoUrl]);
+
   const sizes = {
     sm: { box: 'w-9 h-9 rounded-xl', inner: 'rounded-lg', pad: 'p-0.5', text: 'text-xs' },
     md: { box: 'w-12 h-12 rounded-2xl', inner: 'rounded-xl', pad: 'p-1', text: 'text-base' },
     lg: { box: 'w-14 h-14 rounded-2xl', inner: 'rounded-xl', pad: 'p-1', text: 'text-xl' },
   }[size];
 
-  if (dev.photoUrl) {
+  if (dev.photoUrl && !imgError) {
     return (
       <div
         className={`${sizes.box} overflow-hidden bg-[#e8edf5] ${sizes.pad} shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] shrink-0 border border-white/80`}
@@ -80,6 +90,7 @@ const DevAvatar: React.FC<{
         <img
           src={dev.photoUrl}
           alt={dev.name}
+          onError={() => setImgError(true)}
           className={`w-full h-full object-cover ${sizes.inner}`}
         />
       </div>
@@ -235,6 +246,9 @@ export const DevelopersCornerCard: React.FC<DevelopersCornerCardProps> = ({
       {/* Modal for reading the full developer story */}
       {selectedDev && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Developer note by ${selectedDev.name}`}
           className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setSelectedDev(null)}
         >

@@ -60,6 +60,7 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
   const [audioBlockedByBrowser, setAudioBlockedByBrowser] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
   const [thumbBroken, setThumbBroken] = useState(false);
+  const [videoBroken, setVideoBroken] = useState(false);
 
   const isActive = isCentered || isHovered;
 
@@ -202,16 +203,25 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
           }}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
+          onError={() => setVideoBroken(true)}
           onEnded={() => {
             if (!singleTalk && !isHovered && isActive && soundEnabled) {
               onSoundEnded();
             }
           }}
-          className={`relative z-10 w-full h-full ${isPortrait ? 'object-contain' : 'object-cover'}`}
+          className={`relative z-10 w-full h-full ${isPortrait ? 'object-contain' : 'object-cover'} ${
+            videoBroken ? 'hidden' : ''
+          }`}
         />
 
+        {videoBroken && (
+          <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-slate-300 text-xs font-semibold bg-slate-900/90 px-4 text-center">
+            Video temporarily unavailable
+          </div>
+        )}
+
         {/* Sound & Playback Controls on Active Card */}
-        {isActive && (
+        {isActive && !videoBroken && (
           <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
             <button
               type="button"

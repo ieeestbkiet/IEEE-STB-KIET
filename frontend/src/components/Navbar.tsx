@@ -7,6 +7,8 @@ import { Menu, X, LogOut, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import useSWR from 'swr';
 import { fetcher, api } from '../lib/api';
+import { asArray } from '../lib/format';
+import { FallbackImage } from './FallbackImage';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -48,11 +50,31 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, [isHome]);
 
-  // Fetch dynamic content dictionary for navbar & branding in real-time
+  // Fetch dynamic content dictionary & section visibility for navbar/branding
   const { data: contentData } = useSWR('/content', fetcher, { revalidateOnFocus: true });
+  const { data: sectionsData } = useSWR('/sections', fetcher, { revalidateOnFocus: true });
   const dict = contentData?.dictionary || {};
   const navbarContent = dict.navbar || {};
   const brandingContent = dict.branding || {};
+
+  const heroSectionConfig = asArray(sectionsData?.data).find(
+    (s: any) => s.sectionKey === 'hero'
+  );
+  const heroHidden = heroSectionConfig ? heroSectionConfig.isVisible === false : false;
+  const shouldHideOnHeroTop = isHome && !heroHidden && !scrolledDown;
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const brandTitle = brandingContent.branch_name || navbarContent.brand_title || 'IEEE Student Branch';
   const branchId = brandingContent.branch_id || navbarContent.branch_id || 'STB11398';
@@ -70,15 +92,15 @@ export const Navbar: React.FC = () => {
 
   const headerPositionClass = isHome
     ? `fixed top-0 left-0 right-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all duration-300 ${
-        scrolledDown ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
+        !shouldHideOnHeroTop ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
       }`
     : 'sticky top-0 z-50 bg-[#e8edf5]/95 backdrop-blur-md border-b border-white/80 shadow-[0_4px_16px_#c5d0e0] transition-all';
 
   return (
     <header
-      aria-hidden={isHome && !scrolledDown ? true : undefined}
+      aria-hidden={shouldHideOnHeroTop ? true : undefined}
       // @ts-expect-error inert boolean attribute supported in modern browsers
-      inert={isHome && !scrolledDown ? '' : undefined}
+      inert={shouldHideOnHeroTop ? '' : undefined}
       className={headerPositionClass}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -86,8 +108,12 @@ export const Navbar: React.FC = () => {
           {/* Logo & Brand in tactile well */}
           <Link href="/" className="flex items-center gap-3.5 group">
             <div className="p-1.5 rounded-2xl bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_4px_8px_#ffffff] border border-white/80 transition-transform group-hover:scale-105">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logoUrl} alt={brandTitle} className="h-10 w-auto object-contain rounded-xl" />
+              <FallbackImage
+                src={logoUrl}
+                fallbackSrc="/logo.jpg"
+                alt={brandTitle}
+                className="h-10 w-auto object-contain rounded-xl"
+              />
             </div>
             <div>
               <span className="font-extrabold text-slate-800 text-base sm:text-lg tracking-tight block leading-tight group-hover:text-ieee-blue transition">
@@ -114,6 +140,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive
                       ? 'bg-[#e8edf5] text-ieee-blue shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] font-bold border border-white/80'
@@ -143,7 +170,9 @@ export const Navbar: React.FC = () => {
                   )}
                 </Link>
                 <button
+                  type="button"
                   onClick={() => logout()}
+                  aria-label="Sign Out"
                   title="Sign Out"
                   className="p-2.5 rounded-xl text-slate-500 hover:text-red-500 bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_4px_#c5d0e0,inset_-2px_-2px_4px_#ffffff] border border-white/80 transition"
                 >
@@ -165,7 +194,10 @@ export const Navbar: React.FC = () => {
           {/* Mobile Menu Button */}
           <div className="lg:hidden flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
               className="p-2.5 rounded-xl text-slate-600 bg-[#e8edf5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] border border-white/80"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -181,6 +213,7 @@ export const Navbar: React.FC = () => {
             <Link
               key={link.href}
               href={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:text-ieee-blue hover:shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] transition"
             >
@@ -203,6 +236,7 @@ export const Navbar: React.FC = () => {
                   )}
                 </Link>
                 <button
+                  type="button"
                   onClick={() => {
                     logout();
                     setMobileMenuOpen(false);
