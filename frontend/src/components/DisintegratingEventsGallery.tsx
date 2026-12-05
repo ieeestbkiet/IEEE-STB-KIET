@@ -45,8 +45,8 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
   events,
   onSelectEvent,
   speed = 42,
-  cardWidth = 320,
-  gap = 24,
+  cardWidth = 376,
+  gap = 28,
 }) => {
   const getKey = useCallback((evt: GalleryEventItem) => evt._id, []);
   const getSlideAttributes = useCallback(
@@ -63,9 +63,10 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
       speed={speed}
       cardWidth={cardWidth}
       gap={gap}
-      viewportMaxWidthClassName="max-w-[880px]"
-      controlsMaxWidthClassName="max-w-[900px]"
-      cardClassName="w-[260px] sm:w-[320px] h-[425px] sm:h-[455px]"
+      viewportMaxWidthClassName="max-w-[1040px]"
+      controlsMaxWidthClassName="max-w-[1040px]"
+      viewportPaddingClassName="py-14 sm:py-16"
+      cardClassName="w-[290px] sm:w-[376px] h-[455px] sm:h-[505px]"
       ariaLabel="IEEE Events Carousel showing centered spotlight card with diffused side cards moving from right to left"
       hintText="Hover to pause · Drag or use arrows to scroll · Click any card for details"
       prevAriaLabel="Scroll previous events"
@@ -89,7 +90,7 @@ export const DisintegratingEventsGallery: React.FC<DisintegratingEventsGalleryPr
 
             <div className="space-y-3">
               {/* Cover Photo */}
-              <div className="h-52 sm:h-56 w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#dbe5f2] to-[#cbd8ea] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80">
+              <div className="h-56 sm:h-[264px] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#dbe5f2] to-[#cbd8ea] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80">
                 {evt.coverImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

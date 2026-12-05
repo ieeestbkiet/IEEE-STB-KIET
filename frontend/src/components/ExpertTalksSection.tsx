@@ -31,10 +31,12 @@ interface ExpertTalksSectionProps {
 interface ExpertTalkCardProps {
   talk: ExpertTalkItem;
   isCentered: boolean;
+  isHovered: boolean;
   sectionInView: boolean;
   soundEnabled: boolean;
   singleTalk: boolean;
   onToggleSound: () => void;
+  onSoundUnlocked: () => void;
   onSoundEnded: () => void;
 }
 
@@ -44,45 +46,93 @@ interface ExpertTalkCardProps {
 const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
   talk,
   isCentered,
+  isHovered,
   sectionInView,
   soundEnabled,
   singleTalk,
   onToggleSound,
+  onSoundUnlocked,
   onSoundEnded,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
+  const [audioBlockedByBrowser, setAudioBlockedByBrowser] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
   const [thumbBroken, setThumbBroken] = useState(false);
 
-  // Reset manual pause when leaving center so re-entering center starts smoothly
+  const isActive = isCentered || isHovered;
+
+  // Reset manual pause when leaving active focus so re-entering starts smoothly
   useEffect(() => {
-    if (!isCentered) {
+    if (!isActive) {
       setIsPausedByUser(false);
+      setAudioBlockedByBrowser(false);
     }
-  }, [isCentered]);
+  }, [isActive]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    video.muted = !(isCentered && soundEnabled);
+    let cancelled = false;
+    const wantPlay = isActive && sectionInView && !isPausedByUser;
+    const wantSound = wantPlay && soundEnabled;
 
-    if (isCentered && sectionInView && !isPausedByUser) {
-      const p = video.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch((err: any) => {
-          if (err?.name === 'NotAllowedError') {
-            video.muted = true;
-            video.play().catch(() => {});
-          }
-        });
+    const syncPlayback = async () => {
+      if (!wantPlay) {
+        video.muted = true;
+        video.pause();
+        if (!cancelled) setAudioBlockedByBrowser(false);
+        return;
       }
-    } else {
-      video.pause();
+
+      video.muted = !wantSound;
+      try {
+        await video.play();
+        if (!cancelled) {
+          if (wantSound && video.paused) {
+            // Browser blocked unmuted hover before first user interaction; keep playing muted
+            video.muted = true;
+            setAudioBlockedByBrowser(true);
+            await video.play().catch(() => {});
+          } else {
+            setAudioBlockedByBrowser(false);
+          }
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        if (err?.name === 'NotAllowedError' && wantSound) {
+          video.muted = true;
+          setAudioBlockedByBrowser(true);
+          await video.play().catch(() => {});
+        }
+      }
+    };
+
+    void syncPlayback();
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, sectionInView, isPausedByUser, soundEnabled, talk.videoUrl]);
+
+  const handleCardAudioClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const video = videoRef.current;
+    if (audioBlockedByBrowser && video) {
+      video.muted = false;
+      video
+        .play()
+        .then(() => {
+          setAudioBlockedByBrowser(false);
+          onSoundUnlocked();
+        })
+        .catch(() => {});
+      return;
     }
-  }, [isCentered, sectionInView, isPausedByUser, soundEnabled, talk.videoUrl]);
+    if (isPausedByUser) setIsPausedByUser(false);
+    onToggleSound();
+  };
 
   const togglePlayPause = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -99,8 +149,28 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
     }
   };
 
+  const isAudible = isActive && soundEnabled && !audioBlockedByBrowser;
+
   return (
-    <div className="relative w-full h-full rounded-3xl p-4 bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between text-left group">
+    <div
+      onClick={() => {
+        if (audioBlockedByBrowser && videoRef.current) {
+          videoRef.current.muted = false;
+          videoRef.current
+            .play()
+            .then(() => {
+              setAudioBlockedByBrowser(false);
+              onSoundUnlocked();
+            })
+            .catch(() => {});
+        }
+      }}
+      className={`relative w-full h-full rounded-3xl p-4 bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border transition-shadow duration-300 flex flex-col justify-between text-left group ${
+        isAudible
+          ? 'border-ieee-blue/40 shadow-[0_22px_45px_-12px_rgba(0,98,155,0.28),8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff]'
+          : 'border-white/80'
+      }`}
+    >
       <CardGlow className="z-20" />
 
       {/* Video Stage */}
@@ -121,8 +191,8 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
           src={talk.videoUrl}
           poster={talk.thumbnailUrl || undefined}
           playsInline
-          muted={!(isCentered && soundEnabled)}
-          loop={singleTalk || !(isCentered && soundEnabled)}
+          muted={!(isActive && soundEnabled)}
+          loop={singleTalk || isHovered || !(isActive && soundEnabled)}
           preload="metadata"
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
@@ -133,31 +203,29 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           onEnded={() => {
-            if (!singleTalk && isCentered && soundEnabled) {
+            if (!singleTalk && !isHovered && isActive && soundEnabled) {
               onSoundEnded();
             }
           }}
           className={`relative z-10 w-full h-full ${isPortrait ? 'object-contain' : 'object-cover'}`}
         />
 
-        {/* Sound & Playback Controls on Center Spotlight Card */}
-        {isCentered && (
+        {/* Sound & Playback Controls on Active Card */}
+        {isActive && (
           <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isPausedByUser) setIsPausedByUser(false);
-                onToggleSound();
-              }}
-              aria-label={soundEnabled ? 'Mute video' : 'Unmute video'}
+              onClick={handleCardAudioClick}
+              aria-label={isAudible ? 'Mute video' : 'Unmute video'}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md border transition shadow ${
-                soundEnabled
+                isAudible
                   ? 'bg-ieee-blue text-white border-cyan-300/40'
+                  : audioBlockedByBrowser
+                  ? 'bg-amber-50/95 text-amber-800 border-amber-200 hover:bg-white'
                   : 'bg-white/90 text-slate-900 border-white hover:bg-white'
               }`}
             >
-              {soundEnabled ? (
+              {isAudible ? (
                 <>
                   <Volume2 className="w-3 h-3" />
                   <span>Sound On</span>
@@ -165,7 +233,7 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
               ) : (
                 <>
                   <VolumeX className="w-3 h-3 text-ieee-blue" />
-                  <span>Tap for Sound</span>
+                  <span>{audioBlockedByBrowser ? 'Click for Sound' : 'Tap for Sound'}</span>
                 </>
               )}
             </button>
@@ -210,7 +278,13 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
         <div className="pt-2 border-t border-slate-300/40 flex items-center justify-between text-[11px] font-bold text-slate-500">
           <span className="inline-flex items-center gap-1 text-ieee-blue">
             <Video className="w-3.5 h-3.5" />
-            <span>{isCentered && soundEnabled ? 'Audio Playing · Scroll Paused' : 'IEEE Expert Talk'}</span>
+            <span>
+              {isAudible
+                ? 'Audio Playing · Enlarged'
+                : audioBlockedByBrowser
+                ? 'Click Card for Audio'
+                : 'Hover to Unmute & Expand'}
+            </span>
           </span>
         </div>
       </div>
@@ -233,6 +307,16 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
   const sectionRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
   const [activeSoundKey, setActiveSoundKey] = useState<string | null>(null);
+  const [hoveredCloneKey, setHoveredCloneKey] = useState<string | null>(null);
+  const [mutedOnHoverKey, setMutedOnHoverKey] = useState<string | null>(null);
+  const [singleHovered, setSingleHovered] = useState(false);
+
+  const effectiveSoundKey =
+    hoveredCloneKey && mutedOnHoverKey !== hoveredCloneKey
+      ? hoveredCloneKey
+      : !hoveredCloneKey
+      ? activeSoundKey
+      : null;
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -263,16 +347,28 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
     setActiveSoundKey((prev) => (prev && prev !== cloneKey ? null : prev));
   }, []);
 
+  const handleCardHoverChange = useCallback((cloneKey: string | null) => {
+    setHoveredCloneKey(cloneKey);
+    if (!cloneKey) {
+      setMutedOnHoverKey(null);
+    } else {
+      setMutedOnHoverKey((prev) => (prev === cloneKey ? prev : null));
+    }
+  }, []);
+
   // Hidden until at least one visible talk is published
   if (!isVisible || talks.length === 0) {
     return null;
   }
 
+  const singleSoundOn =
+    (singleHovered && mutedOnHoverKey !== 'single') || (!singleHovered && activeSoundKey === 'single');
+
   return (
     <section
       id="expert-talks"
       ref={sectionRef}
-      className="scroll-mt-20 py-20 border-b border-white/80 overflow-hidden"
+      className="scroll-mt-20 py-14 sm:py-16 border-b border-white/80 overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal variant="fade-scale">
@@ -280,16 +376,39 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
         </ScrollReveal>
 
         {talks.length === 1 ? (
-          <div className="max-w-[360px] mx-auto h-[355px] sm:h-[375px]">
-            <ExpertTalkCard
-              talk={talks[0]}
-              isCentered={true}
-              sectionInView={inView}
-              soundEnabled={activeSoundKey === 'single'}
-              singleTalk={true}
-              onToggleSound={() => setActiveSoundKey((prev) => (prev ? null : 'single'))}
-              onSoundEnded={() => setActiveSoundKey(null)}
-            />
+          <div className="py-10 sm:py-14 flex justify-center">
+            <div
+              onMouseEnter={() => {
+                setSingleHovered(true);
+                setMutedOnHoverKey(null);
+              }}
+              onMouseLeave={() => {
+                setSingleHovered(false);
+                setMutedOnHoverKey(null);
+              }}
+              className={`w-[300px] sm:w-[360px] h-[355px] sm:h-[375px] transition-transform duration-300 ease-out origin-center ${
+                singleSoundOn ? 'scale-[1.12] sm:scale-[1.24] z-30' : 'scale-100'
+              }`}
+            >
+              <ExpertTalkCard
+                talk={talks[0]}
+                isCentered={true}
+                isHovered={singleHovered}
+                sectionInView={inView}
+                soundEnabled={singleSoundOn}
+                singleTalk={true}
+                onToggleSound={() => {
+                  if (singleHovered) {
+                    setMutedOnHoverKey((prev) => (prev === 'single' ? null : 'single'));
+                    setActiveSoundKey(null);
+                  } else {
+                    setActiveSoundKey((prev) => (prev ? null : 'single'));
+                  }
+                }}
+                onSoundUnlocked={() => setMutedOnHoverKey(null)}
+                onSoundEnded={() => setActiveSoundKey(null)}
+              />
+            </div>
           </div>
         ) : (
           <SpotlightCarousel
@@ -300,28 +419,43 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
             speed={42}
             cardWidth={340}
             gap={24}
-            viewportMaxWidthClassName="max-w-[920px]"
-            controlsMaxWidthClassName="max-w-[920px]"
+            viewportMaxWidthClassName="max-w-[960px]"
+            controlsMaxWidthClassName="max-w-[960px]"
+            viewportPaddingClassName="py-16 sm:py-24"
             cardClassName="w-[270px] sm:w-[340px] h-[355px] sm:h-[375px]"
             ariaLabel="Expert Talk Carousel showing centered video card with diffused side cards sliding from left to right"
-            hintText="Hover to pause · Drag or use arrows to scroll · Tap sound on center video"
+            hintText="Hover any video card to unmute & enlarge · Drag or use arrows to scroll"
             prevAriaLabel="Scroll previous expert talks"
             nextAriaLabel="Scroll next expert talks"
-            pauseAuto={Boolean(activeSoundKey)}
+            pauseAuto={Boolean(effectiveSoundKey || hoveredCloneKey)}
+            boostedCloneKey={effectiveSoundKey}
+            boostScale={1.3}
+            onCardHoverChange={handleCardHoverChange}
             onCenteredChange={handleCenteredChange}
-            renderItem={(talk, { cloneKey, isCentered }) => (
-              <ExpertTalkCard
-                talk={talk}
-                isCentered={isCentered}
-                sectionInView={inView}
-                soundEnabled={isCentered && activeSoundKey === cloneKey}
-                singleTalk={false}
-                onToggleSound={() =>
-                  setActiveSoundKey((prev) => (prev === cloneKey ? null : cloneKey))
-                }
-                onSoundEnded={() => setActiveSoundKey(null)}
-              />
-            )}
+            renderItem={(talk, { cloneKey, isCentered }) => {
+              const isCardHovered = hoveredCloneKey === cloneKey;
+              const isCardSoundOn = effectiveSoundKey === cloneKey;
+              return (
+                <ExpertTalkCard
+                  talk={talk}
+                  isCentered={isCentered}
+                  isHovered={isCardHovered}
+                  sectionInView={inView}
+                  soundEnabled={isCardSoundOn}
+                  singleTalk={false}
+                  onToggleSound={() => {
+                    if (isCardHovered) {
+                      setMutedOnHoverKey((prev) => (prev === cloneKey ? null : cloneKey));
+                      if (activeSoundKey === cloneKey) setActiveSoundKey(null);
+                    } else {
+                      setActiveSoundKey((prev) => (prev === cloneKey ? null : cloneKey));
+                    }
+                  }}
+                  onSoundUnlocked={() => setMutedOnHoverKey(null)}
+                  onSoundEnded={() => setActiveSoundKey(null)}
+                />
+              );
+            }}
           />
         )}
       </div>

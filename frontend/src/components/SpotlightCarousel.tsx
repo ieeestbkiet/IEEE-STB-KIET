@@ -19,13 +19,17 @@ interface SpotlightCarouselProps<T> {
   gap?: number;
   viewportMaxWidthClassName?: string;
   controlsMaxWidthClassName?: string;
+  viewportPaddingClassName?: string;
   cardClassName?: string;
   ariaLabel?: string;
   hintText?: string;
   prevAriaLabel?: string;
   nextAriaLabel?: string;
   pauseAuto?: boolean;
+  boostedCloneKey?: string | null;
+  boostScale?: number;
   onCardClick?: (item: T) => void;
+  onCardHoverChange?: (cloneKey: string | null, item: T | null) => void;
   onCenteredChange?: (cloneKey: string | null, item: T | null) => void;
   getSlideAttributes?: (item: T) => Record<string, string>;
   accessibleFallback?: React.ReactNode;
@@ -46,13 +50,17 @@ export function SpotlightCarousel<T>({
   gap = 24,
   viewportMaxWidthClassName = "max-w-[880px]",
   controlsMaxWidthClassName = "max-w-[900px]",
+  viewportPaddingClassName = "py-12 sm:py-14",
   cardClassName = "w-[260px] sm:w-[320px] h-[425px] sm:h-[455px]",
   ariaLabel = "Interactive 3-card carousel",
   hintText = "Hover to pause · Drag or use arrows to scroll · Click any card for details",
   prevAriaLabel = "Scroll previous items",
   nextAriaLabel = "Scroll next items",
   pauseAuto = false,
+  boostedCloneKey = null,
+  boostScale = 1.28,
   onCardClick,
+  onCardHoverChange,
   onCenteredChange,
   getSlideAttributes,
   accessibleFallback,
@@ -66,10 +74,16 @@ export function SpotlightCarousel<T>({
   const nudgeRef = useRef<(deltaPx: number) => void>(() => {});
   const onCardClickRef = useRef(onCardClick);
   onCardClickRef.current = onCardClick;
+  const onCardHoverChangeRef = useRef(onCardHoverChange);
+  onCardHoverChangeRef.current = onCardHoverChange;
   const onCenteredChangeRef = useRef(onCenteredChange);
   onCenteredChangeRef.current = onCenteredChange;
   const pauseAutoRef = useRef(pauseAuto);
   pauseAutoRef.current = pauseAuto;
+  const boostedCloneKeyRef = useRef(boostedCloneKey);
+  boostedCloneKeyRef.current = boostedCloneKey;
+  const boostScaleRef = useRef(boostScale);
+  boostScaleRef.current = boostScale;
   const getKeyRef = useRef(getKey);
   getKeyRef.current = getKey;
 
@@ -126,6 +140,7 @@ export function SpotlightCarousel<T>({
     let rafId = 0;
     let prevTs = performance.now();
     let lastCenteredKey: string | null = null;
+    const boostProgressMap = new Map<string, number>();
 
     const getMetrics = () => {
       const children = track.children;
@@ -149,7 +164,7 @@ export function SpotlightCarousel<T>({
       return { vw, cw, step: Math.max(1, step), cycleW: Math.max(1, cycleW) };
     };
 
-    const applyTransformAndDiffusion = () => {
+    const applyTransformAndDiffusion = (dt: number = 0) => {
       const { vw, cw, step, cycleW } = getMetrics();
       const wrapped = ((offset % cycleW) + cycleW) % cycleW;
       const trackX = vw / 2 - cw / 2 - layoutSets.baseSetIndex * cycleW - wrapped;
@@ -162,16 +177,19 @@ export function SpotlightCarousel<T>({
 
       for (let i = 0; i < children.length; i++) {
         const card = children[i] as HTMLElement;
+        const cloneKey = card.dataset.cloneKey || "";
+        const isBoosted = Boolean(boostedCloneKeyRef.current && cloneKey === boostedCloneKeyRef.current);
         const cardCenter = card.offsetLeft + trackX + cw * 0.5;
         const dist = Math.abs(cardCenter - vpCenter);
 
         if (dist < minDist) {
           minDist = dist;
-          closestKey = card.dataset.cloneKey || null;
+          closestKey = cloneKey || null;
         }
 
-        // Hide offscreen clones beyond the 3-card focus window
-        if (dist > step * 1.65) {
+        // Hide offscreen clones beyond the 3-card focus window unless actively hovered/unmuted
+        if (dist > step * 1.65 && !isBoosted) {
+          boostProgressMap.set(cloneKey, 0);
           if (card.style.opacity !== "0") {
             card.style.opacity = "0";
             card.style.pointerEvents = "none";
@@ -188,33 +206,50 @@ export function SpotlightCarousel<T>({
         const centerScale = isDesktopFocus ? 1.1 : 1.05;
         const scaleT = Math.min(1, norm / 0.95);
         const scaleEase = scaleT * scaleT * (3 - 2 * scaleT);
-        const scale = centerScale - (centerScale - sideScale) * scaleEase;
+        const baseScale = centerScale - (centerScale - sideScale) * scaleEase;
 
         // Hold flanking diffusion across norm 0.95..1.35 so all 3 cards remain balanced while moving
-        let opacity = 1;
-        let blurPx = 0;
+        let baseOpacity = 1;
+        let baseBlurPx = 0;
 
         if (norm > clearBand) {
           if (norm <= 0.95) {
             const k = (norm - clearBand) / (0.95 - clearBand);
             const ease = k * k * (3 - 2 * k);
-            opacity = 1 - ease * 0.44;
-            blurPx = ease * (isDesktopFocus ? 2.4 : 1.8);
+            baseOpacity = 1 - ease * 0.44;
+            baseBlurPx = ease * (isDesktopFocus ? 2.4 : 1.8);
           } else if (norm <= 1.35) {
             const kMid = (norm - 0.95) / 0.4;
-            opacity = 0.56 - kMid * 0.18;
-            blurPx = (isDesktopFocus ? 2.4 : 1.8) + kMid * 0.6;
+            baseOpacity = 0.56 - kMid * 0.18;
+            baseBlurPx = (isDesktopFocus ? 2.4 : 1.8) + kMid * 0.6;
           } else {
             const kOut = Math.min(1, (norm - 1.35) / 0.3);
-            opacity = 0.38 * (1 - kOut);
-            blurPx = (isDesktopFocus ? 3.0 : 2.2) + kOut * 0.8;
+            baseOpacity = 0.38 * (1 - kOut);
+            baseBlurPx = (isDesktopFocus ? 3.0 : 2.2) + kOut * 0.8;
           }
         }
+
+        // Smoothly blend in extra focus zoom & clarity when this card is hovered or unmuted
+        const boostTarget = isBoosted ? 1 : 0;
+        const prevBoost = boostProgressMap.get(cloneKey) ?? boostTarget;
+        const boostAlpha = prefersReducedMotion || dt <= 0 ? 1 : 1 - Math.exp(-12 * dt);
+        const boostProgress =
+          Math.abs(boostTarget - prevBoost) < 0.002
+            ? boostTarget
+            : prevBoost + (boostTarget - prevBoost) * boostAlpha;
+        boostProgressMap.set(cloneKey, boostProgress);
+
+        const targetBoostScale = isDesktopFocus
+          ? boostScaleRef.current
+          : Math.max(1.12, boostScaleRef.current - 0.14);
+        const scale = baseScale + (targetBoostScale - baseScale) * boostProgress;
+        const opacity = baseOpacity + (1 - baseOpacity) * boostProgress;
+        const blurPx = baseBlurPx * (1 - boostProgress);
 
         card.style.opacity = opacity.toFixed(3);
         card.style.transform = `scale(${scale.toFixed(3)})`;
         card.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none";
-        card.style.zIndex = norm < 0.45 ? "20" : "10";
+        card.style.zIndex = boostProgress > 0.15 ? "35" : norm < 0.45 ? "20" : "10";
         card.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
       }
 
@@ -315,7 +350,7 @@ export function SpotlightCarousel<T>({
         }
       }
 
-      applyTransformAndDiffusion();
+      applyTransformAndDiffusion(dt);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -386,7 +421,8 @@ export function SpotlightCarousel<T>({
       <div
         ref={viewportRef}
         aria-label={ariaLabel}
-        className={`relative ${viewportMaxWidthClassName} mx-auto overflow-hidden py-10 sm:py-12 cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent_0%,black_8%,black_92%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.75)_8%,black_18%,black_82%,rgba(0,0,0,0.75)_92%,transparent_100%)]`}
+        onMouseLeave={() => onCardHoverChangeRef.current?.(null, null)}
+        className={`relative ${viewportMaxWidthClassName} mx-auto overflow-hidden ${viewportPaddingClassName} cursor-grab active:cursor-grabbing touch-pan-y [mask-image:linear-gradient(to_right,transparent_0%,black_8%,black_92%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.75)_8%,black_18%,black_82%,rgba(0,0,0,0.75)_92%,transparent_100%)]`}
       >
         <div
           ref={trackRef}
@@ -402,6 +438,14 @@ export function SpotlightCarousel<T>({
                 key={cloneKey}
                 data-item-id={itemId}
                 data-clone-key={cloneKey}
+                onMouseEnter={() => onCardHoverChangeRef.current?.(cloneKey, item)}
+                onMouseLeave={(e) => {
+                  const nextTarget = e.relatedTarget as HTMLElement | null;
+                  const nextSlide = nextTarget?.closest?.("[data-clone-key]");
+                  if (!nextSlide) {
+                    onCardHoverChangeRef.current?.(null, null);
+                  }
+                }}
                 {...extraAttrs}
                 className={`relative shrink-0 ${cardClassName} will-change-transform`}
               >
