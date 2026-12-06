@@ -260,6 +260,7 @@ export default function SectionConfigPage() {
                           Section Title
                         </label>
                         <input
+                          key={`${sec._id}-title-${sec.title}`}
                           type="text"
                           defaultValue={sec.title}
                           onBlur={(e) => {
@@ -275,6 +276,7 @@ export default function SectionConfigPage() {
                           Section Subtitle
                         </label>
                         <input
+                          key={`${sec._id}-subtitle-${sec.subtitle}`}
                           type="text"
                           defaultValue={sec.subtitle}
                           onBlur={(e) => {

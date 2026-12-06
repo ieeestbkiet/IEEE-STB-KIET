@@ -113,6 +113,8 @@ export default function MembersPage() {
       if (parts.length >= 2) {
         const [mName, mEmail, mDesignation, mDepartment, mTier] = parts;
         if (!mName || !mEmail) continue;
+        if (/^full\s*name$/i.test(mName) && /^email$/i.test(mEmail)) continue;
+        if (!mEmail.includes('@')) continue;
         membersToImport.push({
           name: mName,
           email: mEmail.toLowerCase(),
@@ -350,7 +352,14 @@ export default function MembersPage() {
                       {m.photoUrl ? (
                         <div className="w-14 h-14 rounded-2xl p-1 neu-inset shrink-0 overflow-hidden">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={m.photoUrl} alt={m.name} className="w-full h-full object-cover rounded-xl" />
+                          <img
+                            src={m.photoUrl}
+                            alt={m.name}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="w-full h-full object-cover rounded-xl"
+                          />
                         </div>
                       ) : (
                         <div className="w-14 h-14 rounded-2xl neu-inset text-ieee-blue font-bold flex items-center justify-center shrink-0 text-lg">

@@ -305,7 +305,7 @@ export default function SiteContentPage() {
                 </div>
 
                 {/* Input depending on type */}
-                {item.type === 'image' ? (
+                {item.type === 'image' || (item.type as string) === 'image_url' ? (
                   <ImageUploadField
                     label=""
                     value={values[item._id] || ''}

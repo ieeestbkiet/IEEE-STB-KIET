@@ -204,7 +204,8 @@ export default function ExpertTalksAdminPage() {
   };
 
   const handleVideoFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setUploadError(null);
@@ -212,11 +213,13 @@ export default function ExpertTalksAdminPage() {
 
     if (!file.type.startsWith('video/')) {
       setUploadError('Please select a valid video file (MP4, WebM, or MOV).');
+      inputEl.value = '';
       return;
     }
 
     if (file.size > MAX_VIDEO_BYTES) {
       setUploadError('Video file exceeds 100 MB. Please trim or compress your 60-90s clip.');
+      inputEl.value = '';
       return;
     }
 
@@ -256,6 +259,7 @@ export default function ExpertTalksAdminPage() {
       setUploadError(err.message || 'Video upload failed');
     } finally {
       setUploadingVideo(false);
+      inputEl.value = '';
     }
   };
 

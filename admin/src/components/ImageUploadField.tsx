@@ -25,7 +25,8 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setUploading(true);
@@ -38,10 +39,11 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       setError(err.message || 'Upload failed');
     } finally {
       setUploading(false);
+      inputEl.value = '';
     }
   };
 
-  const isPdf = value?.toLowerCase().endsWith('.pdf');
+  const isPdf = /\.pdf(\?.*)?$/i.test(value || '');
 
   return (
     <div className="space-y-2">
@@ -69,7 +71,14 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
           ) : (
             <div className="relative group w-36 h-28 rounded-xl overflow-hidden neu-inset p-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={value} alt="Preview" className="w-full h-full object-cover rounded-lg" />
+              <img
+                src={value}
+                alt="Preview"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="w-full h-full object-cover rounded-lg"
+              />
             </div>
           )}
 

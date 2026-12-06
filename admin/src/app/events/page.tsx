@@ -118,13 +118,19 @@ const toLocalDatetimeInput = (value?: string | Date | null): string => {
       return;
     }
 
+    const parsedEventDate = new Date(eventDate);
+    if (Number.isNaN(parsedEventDate.getTime())) {
+      alert('Please enter a valid Event Date & Time');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
         title: title.trim(),
         description: description.trim(),
         coverImage,
-        eventDate: new Date(eventDate).toISOString(),
+        eventDate: parsedEventDate.toISOString(),
         venue: venue.trim(),
         mode,
         registrationLink: registrationLink.trim(),
@@ -225,6 +231,9 @@ const toLocalDatetimeInput = (value?: string | Date | null): string => {
                       <img
                         src={evt.coverImage}
                         alt={evt.title}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className="w-full h-full object-cover"
                       />
                       <span className="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow bg-slate-900/80 text-white backdrop-blur-sm">

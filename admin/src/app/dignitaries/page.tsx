@@ -212,9 +212,16 @@ export default function DignitariesPage() {
                 <div>
                   <div className="flex items-center gap-4">
                     {dig.photoUrl ? (
-                      <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 shrink-0 border-2 border-ieee-blue/20">
+                      <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 shrink-0 border-2 border-ieee-blue/20 flex items-center justify-center font-bold text-slate-500">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={dig.photoUrl} alt={dig.name} className="w-full h-full object-cover" />
+                        <img
+                          src={dig.photoUrl}
+                          alt={dig.name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                     ) : (
                       <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center shrink-0 border-2 border-slate-200">
@@ -276,9 +283,9 @@ export default function DignitariesPage() {
 
         {/* Modal: Create/Edit Dignitary */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-ieee-blue" />
                   <h2 className="text-base font-bold text-slate-900">
@@ -293,7 +300,7 @@ export default function DignitariesPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSave} className="p-6 space-y-4">
+              <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">

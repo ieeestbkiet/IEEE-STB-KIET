@@ -187,7 +187,14 @@ export default function SponsorsPage() {
                 <div className="flex flex-col items-center text-center">
                   <div className="w-24 h-16 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center p-2 mb-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={sp.logoUrl} alt={sp.name} className="max-w-full max-h-full object-contain" />
+                    <img
+                      src={sp.logoUrl}
+                      alt={sp.name}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="max-w-full max-h-full object-contain"
+                    />
                   </div>
                   <h3 className="text-sm font-bold text-slate-900">{sp.name}</h3>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ieee-blue bg-blue-50 px-2 py-0.5 rounded mt-1">
@@ -230,9 +237,9 @@ export default function SponsorsPage() {
 
         {/* Modal: Create/Edit Sponsor */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-ieee-blue" />
                   <h2 className="text-base font-bold text-slate-900">
@@ -247,7 +254,7 @@ export default function SponsorsPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSave} className="p-6 space-y-4">
+              <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                     Sponsor Name *

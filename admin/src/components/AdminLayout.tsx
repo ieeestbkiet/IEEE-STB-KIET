@@ -244,8 +244,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => logout()}
               title="Sign Out"
+              aria-label="Sign Out"
               className="neu-btn p-2 rounded-xl text-slate-500 hover:text-red-600 transition shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />

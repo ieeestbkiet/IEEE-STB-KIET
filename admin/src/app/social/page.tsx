@@ -106,6 +106,12 @@ export default function SocialMediaHeadPage() {
       return;
     }
 
+    const parsedPostedAt = postedAt ? new Date(postedAt) : new Date();
+    if (Number.isNaN(parsedPostedAt.getTime())) {
+      alert('Please enter a valid Post Timestamp');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -113,7 +119,7 @@ export default function SocialMediaHeadPage() {
         imageUrl,
         postUrl: postUrl.trim(),
         platform,
-        postedAt: postedAt ? new Date(postedAt).toISOString() : new Date().toISOString(),
+        postedAt: parsedPostedAt.toISOString(),
         isPublished,
       };
 
@@ -199,7 +205,14 @@ export default function SocialMediaHeadPage() {
                 <div>
                   <div className="h-52 w-full bg-slate-100 overflow-hidden relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={post.imageUrl} alt={post.caption} className="w-full h-full object-cover" />
+                    <img
+                      src={post.imageUrl}
+                      alt={post.caption}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover"
+                    />
                     <span className="absolute top-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow backdrop-blur-sm flex items-center gap-1">
                       {post.platform === 'instagram' ? (
                         <Instagram className="w-3 h-3 text-pink-400" />

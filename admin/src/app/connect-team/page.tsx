@@ -429,7 +429,12 @@ export default function ConnectTeamPage() {
               )}
               <span>{feedback.text}</span>
             </div>
-            <button onClick={() => setFeedback(null)} className="text-slate-400 hover:text-slate-700">
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-slate-700"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
