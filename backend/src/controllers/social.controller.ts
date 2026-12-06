@@ -2,12 +2,15 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { SocialPost } from '../models/SocialPost';
 import { logAudit } from '../utils/auditLogger';
+import { clampPositiveInt, isValidObjectId, parseValidDate } from '../utils/queryUtils';
 
 export const getPublicSocialPosts = async (req: Request, res: Response) => {
   try {
     const { limit } = req.query;
     const query = SocialPost.find({ isPublished: true }).sort({ postedAt: -1 });
-    if (limit) query.limit(Number(limit));
+    if (limit !== undefined && String(limit).trim() !== '') {
+      query.limit(clampPositiveInt(limit, 50, 1, 200));
+    }
 
     const posts = await query.exec();
     return res.status(200).json({ success: true, data: posts });
@@ -36,12 +39,17 @@ export const createSocialPost = async (req: AuthenticatedRequest, res: Response)
       });
     }
 
+    const parsedPostedAt = postedAt ? parseValidDate(postedAt) : new Date();
+    if (!parsedPostedAt) {
+      return res.status(400).json({ success: false, message: 'Invalid postedAt date provided' });
+    }
+
     const post = await SocialPost.create({
       caption: caption.trim(),
       imageUrl,
       postUrl: postUrl.trim(),
       platform: platform || 'instagram',
-      postedAt: postedAt ? new Date(postedAt) : new Date(),
+      postedAt: parsedPostedAt,
       isPublished: isPublished !== undefined ? isPublished : true,
     });
 
@@ -63,6 +71,9 @@ export const createSocialPost = async (req: AuthenticatedRequest, res: Response)
 export const updateSocialPost = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Social post not found' });
+    }
     const { caption, imageUrl, postUrl, platform, postedAt, isPublished } = req.body;
 
     const post = await SocialPost.findById(id);
@@ -70,11 +81,18 @@ export const updateSocialPost = async (req: AuthenticatedRequest, res: Response)
       return res.status(404).json({ success: false, message: 'Social post not found' });
     }
 
+    if (postedAt !== undefined && postedAt) {
+      const parsedPostedAt = parseValidDate(postedAt);
+      if (!parsedPostedAt) {
+        return res.status(400).json({ success: false, message: 'Invalid postedAt date provided' });
+      }
+      post.postedAt = parsedPostedAt;
+    }
+
     if (caption) post.caption = caption.trim();
     if (imageUrl) post.imageUrl = imageUrl;
     if (postUrl) post.postUrl = postUrl.trim();
     if (platform) post.platform = platform;
-    if (postedAt) post.postedAt = new Date(postedAt);
     if (isPublished !== undefined) post.isPublished = isPublished;
 
     await post.save();
@@ -93,6 +111,9 @@ export const updateSocialPost = async (req: AuthenticatedRequest, res: Response)
 export const deleteSocialPost = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Social post not found' });
+    }
     const post = await SocialPost.findById(id);
     if (!post) {
       return res.status(404).json({ success: false, message: 'Social post not found' });

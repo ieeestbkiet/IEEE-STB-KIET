@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Member } from '../models/Member';
 import { logAudit } from '../utils/auditLogger';
-import { escapeRegex } from '../utils/queryUtils';
+import { escapeRegex, isValidObjectId } from '../utils/queryUtils';
 
 export const getPublicMembers = async (req: Request, res: Response) => {
   try {
@@ -101,6 +101,9 @@ export const createMember = async (req: AuthenticatedRequest, res: Response) => 
 export const updateMember = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Member not found' });
+    }
     const {
       name,
       designation,
@@ -153,6 +156,9 @@ export const updateMember = async (req: AuthenticatedRequest, res: Response) => 
 export const deleteMember = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Member not found' });
+    }
     const member = await Member.findById(id);
     if (!member) {
       return res.status(404).json({ success: false, message: 'Member not found' });
@@ -185,56 +191,64 @@ export const batchImportMembers = async (req: AuthenticatedRequest, res: Respons
 
     for (let i = 0; i < members.length; i++) {
       const item = members[i];
-      if (!item.name || !item.name.trim()) {
+      if (!item || !item.name || !String(item.name).trim()) {
         errors.push(`Row ${i + 1}: Name is required`);
         continue;
       }
 
-      const email = item.email ? item.email.toLowerCase().trim() : '';
-      const designation = item.designation ? item.designation.trim() : 'Member';
+      const email = item.email ? String(item.email).toLowerCase().trim() : '';
+      const designation = item.designation ? String(item.designation).trim() : 'Member';
       const tier = item.tier === 'core_team' ? 'core_team' : 'regular_member';
-      const department = item.department ? item.department.trim() : '';
+      const department = item.department ? String(item.department).trim() : '';
       const quote = ''; // Quotes are strictly reserved for Dignitaries
-      const membershipId = item.membershipId
-        ? item.membershipId.trim()
-        : `IEEE-${Date.now().toString().slice(-6)}-${i + 1}`;
+      const explicitMembershipId = item.membershipId ? String(item.membershipId).trim() : '';
+      const generatedMembershipId = `IEEE-${Date.now().toString().slice(-6)}-${i + 1}`;
 
-      let member;
-      if (email) {
-        member = await Member.findOneAndUpdate(
-          { email },
-          {
-            $set: {
-              name: item.name.trim(),
-              designation,
-              tier,
-              department,
-              quote,
-              membershipId,
-              photoUrl: item.photoUrl || '',
-              socialLinks: item.socialLinks || {},
-              isActive: item.isActive !== undefined ? item.isActive : true,
-              orderIndex: item.orderIndex ?? i,
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-      } else {
-        member = await Member.create({
-          name: item.name.trim(),
-          designation,
-          tier,
-          department,
-          quote,
-          membershipId,
-          photoUrl: item.photoUrl || '',
-          socialLinks: item.socialLinks || {},
-          isActive: item.isActive !== undefined ? item.isActive : true,
-          orderIndex: item.orderIndex ?? i,
-        });
+      try {
+        let member;
+        if (email) {
+          const updateFields: Record<string, any> = {
+            name: String(item.name).trim(),
+            designation,
+            tier,
+            department,
+            quote,
+            photoUrl: item.photoUrl || '',
+            socialLinks: item.socialLinks || {},
+            isActive: item.isActive !== undefined ? item.isActive : true,
+            orderIndex: item.orderIndex ?? i,
+          };
+          if (explicitMembershipId) {
+            updateFields.membershipId = explicitMembershipId;
+          }
+          const updateOp: Record<string, any> = { $set: updateFields };
+          if (!explicitMembershipId) {
+            updateOp.$setOnInsert = { membershipId: generatedMembershipId };
+          }
+          member = await Member.findOneAndUpdate(
+            { email },
+            updateOp,
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+        } else {
+          member = await Member.create({
+            name: String(item.name).trim(),
+            designation,
+            tier,
+            department,
+            quote,
+            membershipId: explicitMembershipId || generatedMembershipId,
+            photoUrl: item.photoUrl || '',
+            socialLinks: item.socialLinks || {},
+            isActive: item.isActive !== undefined ? item.isActive : true,
+            orderIndex: item.orderIndex ?? i,
+          });
+        }
+
+        imported.push(member);
+      } catch (rowErr: any) {
+        errors.push(`Row ${i + 1} (${String(item.name).trim()}): ${rowErr?.message || 'Import failed'}`);
       }
-
-      imported.push(member);
     }
 
     await logAudit(req, 'CREATE', 'members', 'batch', {

@@ -13,7 +13,7 @@ interface SiteContentRow {
   key: string;
   label: string;
   value: string;
-  type: 'text' | 'textarea' | 'image_url' | 'url' | 'email';
+  type: 'text' | 'textarea' | 'image' | 'image_url' | 'url' | 'color' | 'boolean' | 'email';
   description?: string;
 }
 
@@ -113,7 +113,7 @@ export const SiteContentWorkspace: React.FC = () => {
                     <p className="text-[11px] text-slate-500">{item.description}</p>
                   )}
 
-                  {item.type === 'image_url' ? (
+                  {item.type === 'image' || item.type === 'image_url' ? (
                     <MediaUploadInput
                       label="Graphic / Photo"
                       value={val}

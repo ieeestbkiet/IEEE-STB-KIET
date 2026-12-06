@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Sponsor } from '../models/Sponsor';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 export const getPublicSponsors = async (req: Request, res: Response) => {
   try {
@@ -53,6 +54,9 @@ export const createSponsor = async (req: AuthenticatedRequest, res: Response) =>
 export const updateSponsor = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Sponsor not found' });
+    }
     const { name, logoUrl, websiteUrl, tier, orderIndex, isActive } = req.body;
 
     const sponsor = await Sponsor.findById(id);
@@ -83,6 +87,9 @@ export const updateSponsor = async (req: AuthenticatedRequest, res: Response) =>
 export const deleteSponsor = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Sponsor not found' });
+    }
     const sponsor = await Sponsor.findById(id);
     if (!sponsor) {
       return res.status(404).json({ success: false, message: 'Sponsor not found' });

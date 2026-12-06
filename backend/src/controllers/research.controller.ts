@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { ResearchPaper } from '../models/ResearchPaper';
 import { logAudit } from '../utils/auditLogger';
-import { escapeRegex } from '../utils/queryUtils';
+import { escapeRegex, isValidObjectId } from '../utils/queryUtils';
 
 export const getPublicPapers = async (req: Request, res: Response) => {
   try {
@@ -81,6 +81,9 @@ export const createPaper = async (req: AuthenticatedRequest, res: Response) => {
 export const updatePaper = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Research paper not found' });
+    }
     const { title, authors, venue, year, abstract, paperUrl, doi, isPublished } = req.body;
 
     const paper = await ResearchPaper.findById(id);
@@ -88,10 +91,26 @@ export const updatePaper = async (req: AuthenticatedRequest, res: Response) => {
       return res.status(404).json({ success: false, message: 'Research paper not found' });
     }
 
+    if (authors !== undefined) {
+      const cleanedAuthors = (Array.isArray(authors) ? authors : [authors])
+        .map((a: any) => String(a || '').trim())
+        .filter(Boolean);
+      if (cleanedAuthors.length === 0) {
+        return res.status(400).json({ success: false, message: 'At least one author is required' });
+      }
+      paper.authors = cleanedAuthors;
+    }
+
+    if (year !== undefined && year !== '') {
+      const parsedYear = Number(year);
+      if (!Number.isInteger(parsedYear)) {
+        return res.status(400).json({ success: false, message: 'Year must be a valid integer' });
+      }
+      paper.year = parsedYear;
+    }
+
     if (title) paper.title = title.trim();
-    if (authors) paper.authors = Array.isArray(authors) ? authors : [authors];
     if (venue) paper.venue = venue.trim();
-    if (year) paper.year = Number(year);
     if (abstract !== undefined) paper.abstract = abstract;
     if (paperUrl !== undefined) paper.paperUrl = paperUrl;
     if (doi !== undefined) paper.doi = doi;
@@ -113,6 +132,9 @@ export const updatePaper = async (req: AuthenticatedRequest, res: Response) => {
 export const deletePaper = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Research paper not found' });
+    }
     const paper = await ResearchPaper.findById(id);
     if (!paper) {
       return res.status(404).json({ success: false, message: 'Research paper not found' });

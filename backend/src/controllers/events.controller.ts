@@ -143,11 +143,27 @@ export const updateEvent = async (req: AuthenticatedRequest, res: Response) => {
       return res.status(404).json({ success: false, message: 'Event not found' });
     }
 
+    if (eventDate !== undefined && eventDate) {
+      const parsedDate = parseValidDate(eventDate);
+      if (!parsedDate) {
+        return res.status(400).json({ success: false, message: 'Invalid eventDate provided' });
+      }
+      event.eventDate = parsedDate;
+    }
+    if (endDate !== undefined) {
+      if (endDate) {
+        const parsedEndDate = parseValidDate(endDate);
+        if (!parsedEndDate) {
+          return res.status(400).json({ success: false, message: 'Invalid endDate provided' });
+        }
+        event.endDate = parsedEndDate;
+      } else {
+        event.endDate = undefined;
+      }
+    }
     if (title) event.title = title.trim();
     if (description) event.description = description;
     if (coverImage !== undefined) event.coverImage = coverImage;
-    if (eventDate) event.eventDate = new Date(eventDate);
-    if (endDate !== undefined) event.endDate = endDate ? new Date(endDate) : undefined;
     if (venue !== undefined) event.venue = venue;
     if (mode !== undefined) event.mode = mode;
     if (registrationLink !== undefined) event.registrationLink = registrationLink;
@@ -170,6 +186,9 @@ export const updateEvent = async (req: AuthenticatedRequest, res: Response) => {
 export const deleteEvent = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
     const event = await Event.findById(id);
     if (!event) {
       return res.status(404).json({ success: false, message: 'Event not found' });

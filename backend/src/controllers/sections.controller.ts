@@ -2,8 +2,19 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { SectionConfig } from '../models/SectionConfig';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 const LOCKED_SECTION_KEY = 'developers_corner';
+
+const normalizeSectionsVisibility = (sections: any[]) =>
+  sections.map((sec) => {
+    if (sec.sectionKey === LOCKED_SECTION_KEY && !sec.isVisible) {
+      const obj = sec.toObject();
+      obj.isVisible = true;
+      return obj;
+    }
+    return sec;
+  });
 
 export const listSections = async (req: Request, res: Response) => {
   try {
@@ -12,15 +23,7 @@ export const listSections = async (req: Request, res: Response) => {
     if (page) filter.page = page;
 
     const sections = await SectionConfig.find(filter).sort({ orderIndex: 1 });
-    const normalized = sections.map((sec) => {
-      if (sec.sectionKey === LOCKED_SECTION_KEY && !sec.isVisible) {
-        const obj = sec.toObject();
-        obj.isVisible = true;
-        return obj;
-      }
-      return sec;
-    });
-    return res.status(200).json({ success: true, data: normalized });
+    return res.status(200).json({ success: true, data: normalizeSectionsVisibility(sections) });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -68,6 +71,9 @@ export const createSection = async (req: AuthenticatedRequest, res: Response) =>
 export const updateSection = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Section config not found' });
+    }
     const { title, subtitle, orderIndex, isVisible, page } = req.body;
 
     const section = await SectionConfig.findById(id);
@@ -116,14 +122,14 @@ export const reorderSections = async (req: AuthenticatedRequest, res: Response) 
     const lockedId = lockedSection ? String(lockedSection._id) : null;
 
     const operations = items
-      .filter((item) => String(item.id) !== lockedId)
+      .filter((item) => isValidObjectId(item?.id) && String(item.id) !== lockedId)
       .map((item) => SectionConfig.findByIdAndUpdate(item.id, { orderIndex: item.orderIndex }));
 
     await Promise.all(operations);
     await logAudit(req, 'UPDATE', 'section_config', 'batch-reorder', { count: items.length });
 
     const updated = await SectionConfig.find().sort({ orderIndex: 1 });
-    return res.status(200).json({ success: true, data: updated });
+    return res.status(200).json({ success: true, data: normalizeSectionsVisibility(updated) });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }

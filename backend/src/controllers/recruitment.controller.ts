@@ -5,7 +5,7 @@ import { MembershipApplication } from '../models/MembershipApplication';
 import { MembershipRecord } from '../models/MembershipRecord';
 import { User } from '../models/User';
 import { logAudit } from '../utils/auditLogger';
-import { escapeRegex } from '../utils/queryUtils';
+import { escapeRegex, parseValidDate } from '../utils/queryUtils';
 
 export const getCurrentDrive = async (req: Request, res: Response) => {
   try {
@@ -35,6 +35,24 @@ export const updateDriveSettings = async (req: AuthenticatedRequest, res: Respon
     const { title, description, isOpen, academicYear, startDate, endDate, guidelines, departmentsAllowed } =
       req.body;
 
+    let parsedStart: Date | undefined;
+    if (startDate !== undefined && startDate) {
+      const candidate = parseValidDate(startDate);
+      if (!candidate) {
+        return res.status(400).json({ success: false, message: 'Invalid startDate provided' });
+      }
+      parsedStart = candidate;
+    }
+
+    let parsedEnd: Date | undefined;
+    if (endDate !== undefined && endDate) {
+      const candidate = parseValidDate(endDate);
+      if (!candidate) {
+        return res.status(400).json({ success: false, message: 'Invalid endDate provided' });
+      }
+      parsedEnd = candidate;
+    }
+
     let drive = await MembershipDrive.findOne().sort({ createdAt: -1 });
 
     if (!drive) {
@@ -43,8 +61,8 @@ export const updateDriveSettings = async (req: AuthenticatedRequest, res: Respon
         description: description || '',
         isOpen: isOpen ?? false,
         academicYear: academicYear || '2026-2027',
-        startDate: startDate ? new Date(startDate) : undefined,
-        endDate: endDate ? new Date(endDate) : undefined,
+        startDate: parsedStart,
+        endDate: parsedEnd,
         guidelines: guidelines || '',
         departmentsAllowed: departmentsAllowed || [],
       });
@@ -53,8 +71,8 @@ export const updateDriveSettings = async (req: AuthenticatedRequest, res: Respon
       if (description !== undefined) drive.description = description;
       if (isOpen !== undefined) drive.isOpen = isOpen;
       if (academicYear !== undefined) drive.academicYear = academicYear;
-      if (startDate !== undefined) drive.startDate = startDate ? new Date(startDate) : undefined;
-      if (endDate !== undefined) drive.endDate = endDate ? new Date(endDate) : undefined;
+      if (startDate !== undefined) drive.startDate = parsedStart;
+      if (endDate !== undefined) drive.endDate = parsedEnd;
       if (guidelines !== undefined) drive.guidelines = guidelines;
       if (departmentsAllowed !== undefined) drive.departmentsAllowed = departmentsAllowed;
 

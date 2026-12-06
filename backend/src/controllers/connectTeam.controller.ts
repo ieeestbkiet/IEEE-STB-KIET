@@ -5,6 +5,7 @@ import { TeamMessage, MessageAudience, MessagePriority } from '../models/TeamMes
 import { EmailCampaign, EmailAudienceType } from '../models/EmailCampaign';
 import { Member } from '../models/Member';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 const OFFICIAL_SENDER_EMAIL = 'ieee_stb@kiet.edu';
 
@@ -208,7 +209,7 @@ async function dispatchAnnouncementEmail(params: {
   );
   const campaignAudience = audience === 'selected_members' ? 'custom' : audience;
   const senderEmail = smtpConfigured
-    ? process.env.SMTP_FROM || process.env.SMTP_USER || OFFICIAL_SENDER_EMAIL
+    ? process.env.SMTP_FROM_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER || OFFICIAL_SENDER_EMAIL
     : OFFICIAL_SENDER_EMAIL;
 
   let deliveryMethod: 'smtp' | 'gmail_draft' = smtpConfigured ? 'smtp' : 'gmail_draft';
@@ -290,13 +291,14 @@ export const createTeamMessage = async (req: AuthenticatedRequest, res: Response
 
     let targetMembers: any[] = [];
     if (resolvedAudience === 'selected_members') {
-      if (!Array.isArray(memberIds) || memberIds.length === 0) {
+      const validIds = Array.isArray(memberIds) ? memberIds.filter(isValidObjectId) : [];
+      if (validIds.length === 0) {
         return res.status(400).json({
           success: false,
-          message: 'Please select at least one member recipient',
+          message: 'Please select at least one valid member recipient',
         });
       }
-      targetMembers = await Member.find({ _id: { $in: memberIds }, isActive: true }).lean();
+      targetMembers = await Member.find({ _id: { $in: validIds }, isActive: true }).lean();
     } else if (resolvedAudience === 'core_members') {
       targetMembers = await Member.find({ tier: 'core_team', isActive: true }).lean();
     } else {
@@ -386,6 +388,9 @@ export const createTeamMessage = async (req: AuthenticatedRequest, res: Response
 export const deleteTeamMessage = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Message not found' });
+    }
     const msg = await TeamMessage.findByIdAndDelete(id);
     if (!msg) {
       return res.status(404).json({ success: false, message: 'Message not found' });
@@ -469,6 +474,9 @@ export const markMessageRead = async (req: AuthenticatedRequest, res: Response) 
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Message not found' });
+    }
     const { messages, userEmail } = await resolveInboxMessagesForUser(req);
     if (!messages.some((m) => String(m._id) === String(id))) {
       return res.status(403).json({ success: false, message: 'Not authorized for this message' });
@@ -501,6 +509,9 @@ export const acknowledgeMessage = async (req: AuthenticatedRequest, res: Respons
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Message not found' });
+    }
     const { messages, userEmail } = await resolveInboxMessagesForUser(req);
     if (!messages.some((m) => String(m._id) === String(id))) {
       return res.status(403).json({ success: false, message: 'Not authorized for this message' });
@@ -637,15 +648,24 @@ export const composeOrSendEmail = async (req: AuthenticatedRequest, res: Respons
         });
       }
 
-      const transporter = createSmtpTransporter();
-      await transporter.sendMail({
-        from: `"IEEE Student Branch KIET" <${senderEmail}>`,
-        to: cleanTestEmail,
-        replyTo: OFFICIAL_SENDER_EMAIL,
-        subject: `[TEST] ${subject.trim()}`,
-        text: plainBody,
-        html: htmlBody,
-      });
+      try {
+        const transporter = createSmtpTransporter();
+        await transporter.sendMail({
+          from: `"IEEE Student Branch KIET" <${senderEmail}>`,
+          to: cleanTestEmail,
+          replyTo: OFFICIAL_SENDER_EMAIL,
+          subject: `[TEST] ${subject.trim()}`,
+          text: plainBody,
+          html: htmlBody,
+        });
+      } catch (smtpErr: any) {
+        return res.status(502).json({
+          success: false,
+          smtpConfigured: true,
+          message: `SMTP delivery failed (${smtpErr?.message || 'check SMTP credentials'}). Open in Gmail instead.`,
+          data: { gmailComposeUrl: gmailUrl, toAddresses: [cleanTestEmail], htmlPreview: htmlBody },
+        });
+      }
 
       const campaign = await EmailCampaign.create({
         subject: `[TEST] ${subject.trim()}`,
@@ -729,16 +749,40 @@ export const composeOrSendEmail = async (req: AuthenticatedRequest, res: Respons
       });
     }
 
-    const transporter = createSmtpTransporter();
-    await transporter.sendMail({
-      from: `"IEEE Student Branch KIET" <${senderEmail}>`,
-      to: toAddresses.length <= 2 ? toAddresses.join(', ') : senderEmail,
-      bcc: toAddresses.length > 2 ? toAddresses : undefined,
-      replyTo: OFFICIAL_SENDER_EMAIL,
-      subject: subject.trim(),
-      text: plainBody,
-      html: htmlBody,
-    });
+    try {
+      const transporter = createSmtpTransporter();
+      await transporter.sendMail({
+        from: `"IEEE Student Branch KIET" <${senderEmail}>`,
+        to: toAddresses.length <= 2 ? toAddresses.join(', ') : senderEmail,
+        bcc: toAddresses.length > 2 ? toAddresses : undefined,
+        replyTo: OFFICIAL_SENDER_EMAIL,
+        subject: subject.trim(),
+        text: plainBody,
+        html: htmlBody,
+      });
+    } catch (smtpErr: any) {
+      const errorMessage = smtpErr?.message || 'SMTP broadcast failed';
+      await EmailCampaign.create({
+        subject: subject.trim(),
+        textBody: plainBody,
+        htmlBody,
+        audienceType: safeAudience,
+        toAddresses,
+        senderEmail,
+        deliveryMethod: 'smtp',
+        status: 'failed',
+        errorMessage,
+        createdBy: req.user?._id,
+        createdByName: req.user?.name || 'Super Admin',
+        createdByEmail: req.user?.email || '',
+      });
+      return res.status(502).json({
+        success: false,
+        smtpConfigured: true,
+        message: `SMTP broadcast failed (${errorMessage}). Use "Open in Gmail (ieee_stb@kiet.edu)" instead.`,
+        data: { gmailComposeUrl: gmailUrl, toAddresses, htmlPreview: htmlBody },
+      });
+    }
 
     const campaign = await EmailCampaign.create({
       subject: subject.trim(),

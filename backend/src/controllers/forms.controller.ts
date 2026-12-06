@@ -287,10 +287,12 @@ export const createCustomForm = async (req: AuthenticatedRequest, res: Response)
       slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     }
 
+const ALLOWED_CATEGORIES = new Set(['event_registration', 'recruitment', 'workshop', 'general']);
+
     const form = await CustomForm.create({
       title: String(title).trim(),
       slug,
-      category: category || 'event_registration',
+      category: ALLOWED_CATEGORIES.has(category) ? category : 'event_registration',
       description: String(description || '').trim(),
       submitButtonLabel: String(submitButtonLabel || 'Submit Registration').trim(),
       successMessage: String(
@@ -322,6 +324,9 @@ export const createCustomForm = async (req: AuthenticatedRequest, res: Response)
 export const updateCustomForm = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: 'Form not found' });
+    }
     const form = await CustomForm.findById(id);
     if (!form) {
       return res.status(404).json({ success: false, message: 'Form not found' });
@@ -339,7 +344,10 @@ export const updateCustomForm = async (req: AuthenticatedRequest, res: Response)
     } = req.body;
 
     if (title !== undefined && String(title).trim()) form.title = String(title).trim();
-    if (category !== undefined) form.category = category;
+    if (category !== undefined) {
+      const allowedCategories = new Set(['event_registration', 'recruitment', 'workshop', 'general']);
+      if (allowedCategories.has(category)) form.category = category;
+    }
     if (description !== undefined) form.description = String(description).trim();
     if (submitButtonLabel !== undefined && String(submitButtonLabel).trim()) {
       form.submitButtonLabel = String(submitButtonLabel).trim();
@@ -381,6 +389,9 @@ export const updateCustomForm = async (req: AuthenticatedRequest, res: Response)
 export const deleteCustomForm = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: 'Form not found' });
+    }
     const form = await CustomForm.findByIdAndDelete(id);
     if (!form) {
       return res.status(404).json({ success: false, message: 'Form not found' });
@@ -421,6 +432,9 @@ export const getFormSubmissions = async (req: AuthenticatedRequest, res: Respons
 export const deleteFormSubmission = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { submissionId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(submissionId)) {
+      return res.status(404).json({ success: false, message: 'Submission record not found' });
+    }
     const removed = await FormSubmission.findByIdAndDelete(submissionId);
     if (!removed) {
       return res.status(404).json({ success: false, message: 'Submission record not found' });

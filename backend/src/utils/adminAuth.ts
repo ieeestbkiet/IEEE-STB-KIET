@@ -34,7 +34,8 @@ const sha256Buffer = (value: string): Buffer => {
 /**
  * Verifies the developer Super Admin email & password in constant time.
  */
-export const verifyDeveloperAccessCredentials = (email: string, password: string): boolean => {
+export const verifyDeveloperAccessCredentials = (email: unknown, password: unknown): boolean => {
+  if (typeof email !== 'string' || typeof password !== 'string') return false;
   const normalizedEmail = email.toLowerCase().trim();
   if (normalizedEmail !== DEVELOPER_ACCESS_EMAIL) return false;
 

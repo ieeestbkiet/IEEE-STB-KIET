@@ -9,4 +9,3 @@ const router = Router();
 router.post('/', authenticate, upload.single('file'), uploadMedia);
 
 export default router;
-

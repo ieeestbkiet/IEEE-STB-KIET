@@ -35,6 +35,7 @@ import uploadRoutes from './routes/upload.routes';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+app.set('trust proxy', 1);
 
 // Initialize services
 connectDB();
@@ -42,14 +43,18 @@ initFirebase();
 initCloudinary();
 
 // Middleware
+const splitOrigins = (raw?: string): string[] =>
+  String(raw || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
-  process.env.FRONTEND_URL,
-  process.env.ADMIN_URL,
-]
-  .filter(Boolean)
-  .map((o) => String(o).replace(/\/+$/, ''));
+  ...splitOrigins(process.env.FRONTEND_URL),
+  ...splitOrigins(process.env.ADMIN_URL),
+];
 
 const isAllowedCorsOrigin = (origin: string): boolean => {
   const normalized = origin.replace(/\/+$/, '');
@@ -96,6 +101,7 @@ app.get(['/', '/api'], async (req: Request, res: Response) => {
     endpoints: {
       health: '/api/health',
       events: '/api/events',
+      expertTalks: '/api/expert-talks',
       members: '/api/members',
       activities: '/api/activities',
       content: '/api/content',
@@ -103,7 +109,11 @@ app.get(['/', '/api'], async (req: Request, res: Response) => {
       sections: '/api/sections',
       sponsors: '/api/sponsors',
       social: '/api/social',
+      dignitaries: '/api/dignitaries',
+      forms: '/api/forms/active',
+      connectTeam: '/api/connect-team/inbox',
       recruitment: '/api/recruitment',
+      upload: '/api/upload',
     },
   });
 });

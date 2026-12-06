@@ -6,6 +6,7 @@ import { Member } from '../models/Member';
 import { MembershipRecord } from '../models/MembershipRecord';
 import { getAuth } from '../config/firebase';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 import {
   DEVELOPER_ACCESS_EMAIL,
   isAllowedSuperAdminEmail,
@@ -191,9 +192,9 @@ export const syncUser = async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    if (name) user.name = name;
-    if (department) user.department = department;
-    if (phone) user.phone = phone;
+    if (name !== undefined && String(name).trim()) user.name = String(name).trim();
+    if (department !== undefined) user.department = String(department).trim();
+    if (phone !== undefined) user.phone = String(phone).trim();
 
     await user.save();
     return res.status(200).json({ success: true, data: user, isMember: true });
@@ -241,8 +242,14 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
       });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser?.isSuperAdmin || isAllowedSuperAdminEmail(normalizedEmail)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Cannot provision or modify a Super Admin account as a sub-admin.',
+      });
+    }
     if (existingUser && existingUser.roleId) {
       return res.status(400).json({
         success: false,
@@ -250,6 +257,9 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
       });
     }
 
+    if (!isValidObjectId(roleId)) {
+      return res.status(400).json({ success: false, message: 'Invalid roleId provided' });
+    }
     const role = await Role.findById(roleId);
     if (!role) {
       return res.status(404).json({ success: false, message: 'Specified role not found' });
@@ -260,7 +270,7 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
 
     try {
       // Check if user already exists in Firebase Auth
-      const existingFbUser = await auth.getUserByEmail(email);
+      const existingFbUser = await auth.getUserByEmail(normalizedEmail);
       // Update password
       await auth.updateUser(existingFbUser.uid, {
         password,
@@ -271,7 +281,7 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
       if (fbErr.code === 'auth/user-not-found') {
         // Create new user in Firebase Auth
         firebaseUser = await auth.createUser({
-          email,
+          email: normalizedEmail,
           password,
           displayName: name,
         });
@@ -306,7 +316,7 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
     }
 
     await logAudit(req, 'CREATE', 'subadmins', (user._id as any).toString(), {
-      email,
+      email: normalizedEmail,
       name,
       roleName: role.name,
     });
@@ -326,6 +336,9 @@ export const createSubAdmin = async (req: AuthenticatedRequest, res: Response) =
 export const updateSubAdmin = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
     const { roleId, isActive, name } = req.body;
 
     const user = await User.findById(id);
@@ -341,6 +354,9 @@ export const updateSubAdmin = async (req: AuthenticatedRequest, res: Response) =
     }
 
     if (roleId !== undefined) {
+      if (!isValidObjectId(roleId)) {
+        return res.status(404).json({ success: false, message: 'Role not found' });
+      }
       const role = await Role.findById(roleId);
       if (!role) {
         return res.status(404).json({ success: false, message: 'Role not found' });
@@ -382,6 +398,9 @@ export const updateSubAdmin = async (req: AuthenticatedRequest, res: Response) =
 export const deleteSubAdmin = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
     const user = await User.findById(id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });

@@ -106,6 +106,9 @@ export const updateRole = async (req: AuthenticatedRequest, res: Response) => {
 export const deleteRole = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Role not found' });
+    }
     const role = await Role.findById(id);
     if (!role) {
       return res.status(404).json({ success: false, message: 'Role not found' });

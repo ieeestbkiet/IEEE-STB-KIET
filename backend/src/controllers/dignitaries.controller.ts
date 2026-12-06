@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Dignitary } from '../models/Dignitary';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 export const getPublicDignitaries = async (req: Request, res: Response) => {
   try {
@@ -59,6 +60,9 @@ export const createDignitary = async (req: AuthenticatedRequest, res: Response) 
 export const updateDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Dignitary not found' });
+    }
     const { name, designation, academicTitle, institution, email, photoUrl, quote, orderIndex, isVisible } = req.body;
 
     const dignitary = await Dignitary.findById(id);
@@ -92,6 +96,9 @@ export const updateDignitary = async (req: AuthenticatedRequest, res: Response) 
 export const deleteDignitary = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Dignitary not found' });
+    }
     const dignitary = await Dignitary.findById(id);
     if (!dignitary) {
       return res.status(404).json({ success: false, message: 'Dignitary not found' });

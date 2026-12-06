@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Activity } from '../models/Activity';
 import { logAudit } from '../utils/auditLogger';
-import { clampPositiveInt, isValidObjectId } from '../utils/queryUtils';
+import { clampPositiveInt, isValidObjectId, parseValidDate } from '../utils/queryUtils';
 
 export const getPublicActivities = async (req: Request, res: Response) => {
   try {
@@ -50,11 +50,16 @@ export const createActivity = async (req: AuthenticatedRequest, res: Response) =
       return res.status(400).json({ success: false, message: 'Title and description are required' });
     }
 
+    const parsedDate = date ? parseValidDate(date) : new Date();
+    if (!parsedDate) {
+      return res.status(400).json({ success: false, message: 'Invalid activity date provided' });
+    }
+
     const activity = await Activity.create({
       title: title.trim(),
       description,
       images: images || [],
-      date: date ? new Date(date) : new Date(),
+      date: parsedDate,
       tags: tags || [],
       isPublished: isPublished !== undefined ? isPublished : true,
     });
@@ -74,6 +79,9 @@ export const createActivity = async (req: AuthenticatedRequest, res: Response) =
 export const updateActivity = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Activity not found' });
+    }
     const { title, description, images, date, tags, isPublished } = req.body;
 
     const activity = await Activity.findById(id);
@@ -81,10 +89,17 @@ export const updateActivity = async (req: AuthenticatedRequest, res: Response) =
       return res.status(404).json({ success: false, message: 'Activity not found' });
     }
 
+    if (date !== undefined && date) {
+      const parsedDate = parseValidDate(date);
+      if (!parsedDate) {
+        return res.status(400).json({ success: false, message: 'Invalid activity date provided' });
+      }
+      activity.date = parsedDate;
+    }
+
     if (title) activity.title = title.trim();
     if (description) activity.description = description;
     if (images !== undefined) activity.images = images;
-    if (date) activity.date = new Date(date);
     if (tags !== undefined) activity.tags = tags;
     if (isPublished !== undefined) activity.isPublished = isPublished;
 
@@ -104,6 +119,9 @@ export const updateActivity = async (req: AuthenticatedRequest, res: Response) =
 export const deleteActivity = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Activity not found' });
+    }
     const activity = await Activity.findById(id);
     if (!activity) {
       return res.status(404).json({ success: false, message: 'Activity not found' });

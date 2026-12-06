@@ -124,6 +124,7 @@ export default function AuditLogsPage() {
               <option value="members">Members &amp; Team</option>
               <option value="events">Events</option>
               <option value="expert_talks">Expert Talks</option>
+              <option value="activities">Activities</option>
               <option value="research_papers">Research Papers</option>
               <option value="social_posts">Social Posts</option>
               <option value="sponsors">Sponsors</option>

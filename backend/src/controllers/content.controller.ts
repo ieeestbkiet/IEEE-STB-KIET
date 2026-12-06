@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { SiteContent } from '../models/SiteContent';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
+
+const VALID_CONTENT_TYPES = new Set(['text', 'textarea', 'image', 'url', 'color', 'boolean']);
 
 export const getAllContent = async (req: Request, res: Response) => {
   try {
@@ -66,12 +69,13 @@ export const createContent = async (req: AuthenticatedRequest, res: Response) =>
       });
     }
 
+    const normalizedType = type === 'image_url' ? 'image' : type;
     const item = await SiteContent.create({
       group,
       key,
       label,
       value: value || '',
-      type: type || 'text',
+      type: VALID_CONTENT_TYPES.has(normalizedType) ? normalizedType : 'text',
       description: description || '',
     });
 
@@ -94,6 +98,9 @@ export const createContent = async (req: AuthenticatedRequest, res: Response) =>
 export const updateContent = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Content item not found' });
+    }
     const { value, label, description, type } = req.body;
 
     const item = await SiteContent.findById(id);
@@ -104,7 +111,12 @@ export const updateContent = async (req: AuthenticatedRequest, res: Response) =>
     if (value !== undefined) item.value = value;
     if (label !== undefined) item.label = label;
     if (description !== undefined) item.description = description;
-    if (type !== undefined) item.type = type;
+    if (type !== undefined) {
+      const normalizedType = type === 'image_url' ? 'image' : type;
+      if (VALID_CONTENT_TYPES.has(normalizedType)) {
+        item.type = normalizedType;
+      }
+    }
 
     await item.save();
     await logAudit(req, 'UPDATE', 'site_content', id, {
@@ -126,6 +138,9 @@ export const updateContent = async (req: AuthenticatedRequest, res: Response) =>
 export const deleteContent = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Content item not found' });
+    }
     const item = await SiteContent.findById(id);
     if (!item) {
       return res.status(404).json({ success: false, message: 'Content item not found' });
@@ -148,6 +163,7 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
     const STANDARD_SCHEMA = [
       // Navbar
       { group: 'navbar', key: 'brand_title', label: 'Brand Title (Header)', type: 'text', description: 'Main title shown in navbar top left' },
+      { group: 'navbar', key: 'branch_id', label: 'Branch ID Badge (Header)', type: 'text' },
       { group: 'navbar', key: 'college_name', label: 'College / Institute Name (Header)', type: 'text', description: 'Sub-label under brand title' },
       { group: 'navbar', key: 'nav_home', label: 'Nav Link: Home', type: 'text' },
       { group: 'navbar', key: 'nav_events', label: 'Nav Link: Events', type: 'text' },
@@ -187,6 +203,8 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
       { group: 'footer', key: 'department_name', label: 'Department Affiliation', type: 'text' },
       { group: 'footer', key: 'address', label: 'Campus Address / Location', type: 'text' },
       { group: 'footer', key: 'email', label: 'Official Branch Email', type: 'text' },
+      { group: 'footer', key: 'linkedin_url', label: 'Footer LinkedIn URL', type: 'url' },
+      { group: 'footer', key: 'instagram_url', label: 'Footer Instagram URL', type: 'url' },
       { group: 'footer', key: 'copyright', label: 'Copyright Notice', type: 'text' },
       { group: 'footer', key: 'disclaimer', label: 'IEEE Disclaimer Statement', type: 'textarea' },
 

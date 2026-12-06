@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { ExpertTalk } from '../models/ExpertTalk';
 import { cloudinary } from '../config/cloudinary';
 import { logAudit } from '../utils/auditLogger';
+import { isValidObjectId } from '../utils/queryUtils';
 
 const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i;
 
@@ -138,6 +139,9 @@ export const createExpertTalk = async (req: AuthenticatedRequest, res: Response)
 export const updateExpertTalk = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Expert Talk not found' });
+    }
     const {
       title,
       guestName,
@@ -190,6 +194,9 @@ export const updateExpertTalk = async (req: AuthenticatedRequest, res: Response)
 export const deleteExpertTalk = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(404).json({ success: false, message: 'Expert Talk not found' });
+    }
     const talk = await ExpertTalk.findById(id);
     if (!talk) {
       return res.status(404).json({ success: false, message: 'Expert Talk not found' });
