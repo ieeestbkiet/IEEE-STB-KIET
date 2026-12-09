@@ -165,7 +165,7 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
             .catch(() => {});
         }
       }}
-      className={`relative w-full h-full rounded-3xl p-4 bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border transition-shadow duration-300 flex flex-col justify-between text-left group ${
+      className={`relative w-full h-full rounded-3xl overflow-hidden bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border transition-shadow duration-300 flex flex-col justify-between text-left group ${
         isAudible
           ? 'border-ieee-blue/40 shadow-[0_22px_45px_-12px_rgba(0,98,155,0.28),8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff]'
           : 'border-white/80'
@@ -174,7 +174,7 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
       <CardGlow className="z-20" />
 
       {/* Video Stage */}
-      <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-950 shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/80 shrink-0">
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-950 shrink-0">
         {isPortrait && talk.thumbnailUrl && !thumbBroken && (
           // eslint-disable-next-line @next/next/no-img-element
           <img

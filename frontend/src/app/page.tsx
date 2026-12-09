@@ -178,11 +178,11 @@ export default function HomePage() {
                   <ScrollReveal key={evt._id} variant="fade-scale" delay={idx * 90}>
                     <div
                       onClick={() => setSelectedEvent(evt)}
-                      className="relative h-full p-2.5 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group cursor-pointer"
+                      className="relative h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 overflow-hidden flex flex-col justify-between group cursor-pointer"
                     >
                       <CardGlow />
                       <div>
-                        <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_1px_1px_3px_#c5d0e0,inset_-1px_-1px_3px_#ffffff] flex items-center justify-center">
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#e8edf5] flex items-center justify-center">
                           <FallbackImage
                             src={evt.coverImage || evt.imageUrl}
                             alt={evt.title || 'IEEE Event'}
@@ -190,11 +190,19 @@ export default function HomePage() {
                             fallback={<Calendar className="w-10 h-10 text-ieee-blue/60" />}
                           />
                         </div>
-                        <div className="p-3 space-y-1.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-ieee-blue">
-                            {formatSafeDate(evt.eventDate)}
-                          </p>
-                          <h3 className="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug">
+                        <div className="p-5 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ieee-blue">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5" />
+                              {formatSafeDate(evt.eventDate)}
+                            </span>
+                            {evt.status && (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-slate-600 bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                                {evt.status}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-base font-extrabold text-slate-900 line-clamp-2 leading-snug">
                             {evt.title}
                           </h3>
                           {evt.description && (
@@ -205,7 +213,7 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      <div className="p-3 pt-0">
+                      <div className="px-5 pb-5 pt-0">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -275,10 +283,10 @@ export default function HomePage() {
                   const postUrl = post.postUrl ? safeExternalUrl(post.postUrl) : '#';
                   return (
                     <ScrollReveal key={post._id} variant="fade-scale" delay={idx * 90}>
-                      <div className="relative h-full p-4 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group">
+                      <div className="relative h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 overflow-hidden flex flex-col justify-between group">
                         <CardGlow />
                         <div>
-                          <div className="h-52 w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] flex items-center justify-center">
+                          <div className="aspect-[4/3] w-full overflow-hidden bg-[#e8edf5] flex items-center justify-center">
                             <FallbackImage
                               src={post.imageUrl}
                               alt={post.caption || 'IEEE Social Post'}
@@ -286,7 +294,12 @@ export default function HomePage() {
                               fallback={<Share2 className="w-10 h-10 text-ieee-blue/60" />}
                             />
                           </div>
-                          <div className="p-3">
+                          <div className="p-5 space-y-2">
+                            {post.platform && (
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                                {post.platform}
+                              </span>
+                            )}
                             <p className="text-xs text-slate-700 line-clamp-3 leading-relaxed">
                               {post.caption}
                             </p>
@@ -294,7 +307,7 @@ export default function HomePage() {
                         </div>
 
                         {postUrl !== '#' && (
-                          <div className="p-3 pt-0">
+                          <div className="px-5 pb-5 pt-0">
                             <a
                               href={postUrl}
                               target="_blank"
