@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Sparkles } from 'lucide-react';
 
 interface HeroScrollShowcaseProps {
   photoUrl: string;
+  photoUrls?: string[];
   badgeText: string;
   headline: string;
   subtitle: string;
@@ -46,6 +47,7 @@ const getHeroImageAttrs = (photoUrl: string) => {
  */
 export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
   photoUrl,
+  photoUrls,
   badgeText,
   headline,
   subtitle,
@@ -54,6 +56,26 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
   onExploreClick,
   onJoinClick,
 }) => {
+  const slides = useMemo(() => {
+    const list = (photoUrls || []).map((u) => String(u || '').trim()).filter(Boolean);
+    if (list.length > 0) return list;
+    return photoUrl ? [photoUrl] : [];
+  }, [photoUrl, photoUrls]);
+
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    setActiveSlide(0);
+  }, [slides]);
+
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % slides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -134,27 +156,61 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
         className="absolute inset-0 w-full h-full overflow-hidden bg-[#e8edf5]"
         style={{ willChange: 'clip-path' }}
       >
-        {/* Crisp Full-Bleed Branch Photo */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={imgRef}
-          {...getHeroImageAttrs(photoUrl)}
-          alt="IEEE Student Branch KIET Group Photo"
-          decoding="sync"
-          fetchPriority="high"
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (!img.dataset.fallbackApplied) {
-              img.dataset.fallbackApplied = '1';
-              img.removeAttribute('srcset');
-              img.removeAttribute('sizes');
-              img.src =
-                'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
-            }
-          }}
-          style={{ objectPosition: 'center 6%', transform: 'translate3d(0, 0, 0) scale(1.015)' }}
-          className="w-full h-full object-cover select-none will-change-transform bg-gradient-to-br from-[#001a38] via-[#002855] to-[#00629b]"
-        />
+        {/* Crisp Full-Bleed Branch Photo(s) — 5s Auto-Slide Loop */}
+        <div
+          ref={imgRef as unknown as React.RefObject<HTMLDivElement>}
+          style={{ transform: 'translate3d(0, 0, 0) scale(1.015)' }}
+          className="relative w-full h-full will-change-transform bg-gradient-to-br from-[#001a38] via-[#002855] to-[#00629b]"
+        >
+          {slides.map((slideUrl, idx) => {
+            const isCurrent = idx === activeSlide;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`${slideUrl}-${idx}`}
+                {...getHeroImageAttrs(slideUrl)}
+                alt={`IEEE Student Branch KIET Showcase ${idx + 1}`}
+                decoding={idx === 0 ? 'sync' : 'async'}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.removeAttribute('srcset');
+                    img.removeAttribute('sizes');
+                    img.src =
+                      'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
+                  }
+                }}
+                style={{ objectPosition: 'center 6%' }}
+                className={`absolute inset-0 w-full h-full object-cover select-none transition-all duration-1000 ease-out ${
+                  isCurrent
+                    ? 'opacity-100 translate-x-0 z-10'
+                    : 'opacity-0 -translate-x-6 z-0 pointer-events-none'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Slide Indicator Dots (when multiple hero images are configured) */}
+        {slides.length > 1 && (
+          <div className="absolute bottom-5 right-6 z-30 flex items-center gap-2">
+            {slides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Show slide ${idx + 1}`}
+                onClick={() => setActiveSlide(idx)}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  idx === activeSlide
+                    ? 'w-6 bg-white shadow-md'
+                    : 'w-2 bg-white/45 hover:bg-white/75'
+                }`}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Initial Dark Readability Scrim (fades away smoothly as user scrolls) */}
         <div

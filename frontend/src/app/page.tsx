@@ -129,19 +129,38 @@ export default function HomePage() {
       {/* ===================================================================== */}
       {/* 1. HOME HERO SHOWCASE (Full-screen Photo -> Docks at top on scroll)   */}
       {/* ===================================================================== */}
-      {isSectionVisible('hero') && (
-        <HeroScrollShowcase
-          photoUrl={heroContent.hero_image || DEFAULT_HERO_PHOTO}
-          badgeText={heroContent.badge_text || 'IEEE Student Branch KIET'}
-          headline={heroContent.headline || 'Empowering Technical Innovation & Leadership'}
-          subtitle={
-            heroContent.subtitle ||
-            'KIET Deemed to be University Student Branch. Driving excellence across research, engineering, and student development.'
+      {isSectionVisible('hero') && (() => {
+        let slideUrls: string[] = [];
+        if (heroContent.hero_slides) {
+          try {
+            const parsed = JSON.parse(String(heroContent.hero_slides));
+            if (Array.isArray(parsed)) {
+              slideUrls = parsed
+                .filter((item: any) => item && typeof item.url === 'string' && item.url.trim())
+                .sort((a: any, b: any) => (Number(a.order) || 999) - (Number(b.order) || 999))
+                .map((item: any) => item.url.trim());
+            }
+          } catch {
+            slideUrls = [];
           }
-          primaryCta={heroContent.primary_cta || 'Explore Events'}
-          onExploreClick={handleExploreClick}
-        />
-      )}
+        }
+        const primaryHeroPhoto = slideUrls[0] || heroContent.hero_image || DEFAULT_HERO_PHOTO;
+
+        return (
+          <HeroScrollShowcase
+            photoUrl={primaryHeroPhoto}
+            photoUrls={slideUrls}
+            badgeText={heroContent.badge_text || 'IEEE Student Branch KIET'}
+            headline={heroContent.headline || 'Empowering Technical Innovation & Leadership'}
+            subtitle={
+              heroContent.subtitle ||
+              'KIET Deemed to be University Student Branch. Driving excellence across research, engineering, and student development.'
+            }
+            primaryCta={heroContent.primary_cta || 'Explore Events'}
+            onExploreClick={handleExploreClick}
+          />
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* 2. EVENTS SECTION (Disintegrating WebGL Gallery)                      */}

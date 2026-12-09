@@ -11,6 +11,9 @@ import {
   CheckCircle2,
   X,
   Database,
+  ArrowUp,
+  ArrowDown,
+  Images,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -43,6 +46,27 @@ export default function SiteContentPage() {
   const [activeGroup, setActiveGroup] = useState('navbar');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [heroSlides, setHeroSlides] = useState<{ url: string; order: number }[]>([]);
+  const [newSlideUrl, setNewSlideUrl] = useState('');
+  const [savingSlides, setSavingSlides] = useState(false);
+
+  useEffect(() => {
+    const slideItem = items.find((i) => i.group === 'hero' && i.key === 'hero_slides');
+    if (slideItem?.value) {
+      try {
+        const parsed = JSON.parse(slideItem.value);
+        if (Array.isArray(parsed)) {
+          setHeroSlides(
+            parsed
+              .filter((s: any) => s && typeof s.url === 'string' && s.url.trim())
+              .sort((a: any, b: any) => (Number(a.order) || 999) - (Number(b.order) || 999))
+          );
+        }
+      } catch {
+        // ignore invalid json
+      }
+    }
+  }, [items]);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   // Edit State
@@ -217,6 +241,140 @@ export default function SiteContentPage() {
           <div className="p-4 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{saveSuccess}</span>
+          </div>
+        )}
+
+        {/* Hero Slideshow Manager (5s Auto-Slide Loop with Priority Order) */}
+        {activeGroup === 'hero' && (
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Images className="w-4 h-4 text-ieee-blue" />
+                  Landing Page Hero Slideshow (5s Auto-Slide Loop)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Add 5-6 hero images and set their Priority Order (#1 shows first on initial load, then slides every 5 seconds).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingSlides}
+                onClick={async () => {
+                  try {
+                    setSavingSlides(true);
+                    const sorted = [...heroSlides]
+                      .filter((s) => s.url.trim())
+                      .sort((a, b) => a.order - b.order)
+                      .map((s, idx) => ({ url: s.url.trim(), order: idx + 1 }));
+                    const existing = items.find((i) => i.group === 'hero' && i.key === 'hero_slides');
+                    if (existing) {
+                      await api.put(`/content/${existing._id}`, { value: JSON.stringify(sorted) });
+                    } else {
+                      await api.post('/content', {
+                        group: 'hero',
+                        key: 'hero_slides',
+                        label: 'Hero Slideshow Images',
+                        type: 'text',
+                        value: JSON.stringify(sorted),
+                      });
+                    }
+                    setHeroSlides(sorted);
+                    setSaveSuccess('Hero slideshow order saved!');
+                    setTimeout(() => setSaveSuccess(null), 3000);
+                    fetchContent();
+                  } catch (err: any) {
+                    setError(err.message || 'Failed to save hero slideshow');
+                  } finally {
+                    setSavingSlides(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-ieee-blue hover:bg-ieee-dark text-white rounded-lg text-xs font-semibold shadow-sm transition disabled:opacity-50"
+              >
+                {savingSlides ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>Save Slideshow Order</span>
+              </button>
+            </div>
+
+            {/* Existing Slides List */}
+            {heroSlides.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {heroSlides.map((slide, idx) => (
+                  <div key={`${slide.url}-${idx}`} className="border border-slate-200 rounded-lg p-2.5 bg-slate-50 flex flex-col gap-2">
+                    <div className="aspect-video w-full rounded overflow-hidden bg-slate-200 relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={slide.url} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+                      <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">
+                        Priority #{idx + 1}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            const next = [...heroSlides];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            setHeroSlides(next.map((s, i) => ({ ...s, order: i + 1 })));
+                          }}
+                          className="p-1 rounded border border-slate-200 bg-white text-slate-600 hover:text-ieee-blue disabled:opacity-30"
+                          title="Move Up"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === heroSlides.length - 1}
+                          onClick={() => {
+                            const next = [...heroSlides];
+                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                            setHeroSlides(next.map((s, i) => ({ ...s, order: i + 1 })));
+                          }}
+                          className="p-1 rounded border border-slate-200 bg-white text-slate-600 hover:text-ieee-blue disabled:opacity-30"
+                          title="Move Down"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setHeroSlides(heroSlides.filter((_, i) => i !== idx).map((s, i) => ({ ...s, order: i + 1 })))}
+                        className="p-1 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                        title="Remove Slide"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Add New Slide */}
+            <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row items-end gap-3">
+              <div className="flex-1 w-full">
+                <ImageUploadField
+                  label="Add Hero Slide Image"
+                  value={newSlideUrl}
+                  onChange={(url) => setNewSlideUrl(url)}
+                  folder="hero"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={!newSlideUrl.trim()}
+                onClick={() => {
+                  if (!newSlideUrl.trim()) return;
+                  setHeroSlides((prev) => [...prev, { url: newSlideUrl.trim(), order: prev.length + 1 }]);
+                  setNewSlideUrl('');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Slide</span>
+              </button>
+            </div>
           </div>
         )}
 
