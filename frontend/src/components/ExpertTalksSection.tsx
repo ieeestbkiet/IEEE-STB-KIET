@@ -260,7 +260,7 @@ const ExpertTalkCard: React.FC<ExpertTalkCardProps> = ({
       </div>
 
       {/* Guest Details */}
-      <div className="pt-3 flex-1 flex flex-col justify-start min-h-0">
+      <div className="p-5 flex-1 flex flex-col justify-start min-h-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-start gap-1.5 text-[11px] font-extrabold text-ieee-blue max-w-full">
             <UserCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -407,7 +407,7 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             {talks.map((talk, idx) => {
               const cardKey = talk._id;
               const isCardHovered = hoveredCloneKey === cardKey;
