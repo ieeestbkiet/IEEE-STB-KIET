@@ -7,7 +7,6 @@ import { fetcher } from '../lib/api';
 import { SectionHeader } from './SectionHeader';
 import { CardGlow } from './CardGlow';
 import { ScrollReveal } from './ScrollReveal';
-import { SpotlightCarousel } from './SpotlightCarousel';
 
 export interface ExpertTalkItem {
   _id: string;
@@ -408,52 +407,41 @@ export const ExpertTalksSection: React.FC<ExpertTalksSectionProps> = ({
             </div>
           </div>
         ) : (
-          <SpotlightCarousel
-            items={talks}
-            getKey={getKey}
-            getSlideAttributes={getSlideAttributes}
-            direction="ltr"
-            speed={42}
-            cardWidth={340}
-            gap={24}
-            viewportMaxWidthClassName="max-w-[960px]"
-            controlsMaxWidthClassName="max-w-[960px]"
-            viewportPaddingClassName="py-16 sm:py-24"
-            cardClassName="w-[270px] sm:w-[340px] h-[320px] sm:h-[340px]"
-            ariaLabel="Expert Talk Carousel showing centered video card with diffused side cards sliding from left to right"
-            hintText="Hover any video card to unmute & enlarge · Drag or use arrows to scroll"
-            prevAriaLabel="Scroll previous expert talks"
-            nextAriaLabel="Scroll next expert talks"
-            pauseAuto={Boolean(effectiveSoundKey || hoveredCloneKey)}
-            boostedCloneKey={effectiveSoundKey}
-            boostScale={1.3}
-            onCardHoverChange={handleCardHoverChange}
-            onCenteredChange={handleCenteredChange}
-            renderItem={(talk, { cloneKey, isCentered }) => {
-              const isCardHovered = hoveredCloneKey === cloneKey;
-              const isCardSoundOn = effectiveSoundKey === cloneKey;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {talks.map((talk, idx) => {
+              const cardKey = talk._id;
+              const isCardHovered = hoveredCloneKey === cardKey;
+              const isCardSoundOn = effectiveSoundKey === cardKey;
               return (
-                <ExpertTalkCard
-                  talk={talk}
-                  isCentered={isCentered}
-                  isHovered={isCardHovered}
-                  sectionInView={inView}
-                  soundEnabled={isCardSoundOn}
-                  singleTalk={false}
-                  onToggleSound={() => {
-                    if (isCardHovered) {
-                      setMutedOnHoverKey((prev) => (prev === cloneKey ? null : cloneKey));
-                      if (activeSoundKey === cloneKey) setActiveSoundKey(null);
-                    } else {
-                      setActiveSoundKey((prev) => (prev === cloneKey ? null : cloneKey));
-                    }
-                  }}
-                  onSoundUnlocked={() => setMutedOnHoverKey(null)}
-                  onSoundEnded={() => setActiveSoundKey(null)}
-                />
+                <ScrollReveal key={talk._id} variant="fade-scale" delay={idx * 90}>
+                  <div
+                    onMouseEnter={() => handleCardHoverChange(cardKey)}
+                    onMouseLeave={() => handleCardHoverChange(null)}
+                    className="h-full"
+                  >
+                    <ExpertTalkCard
+                      talk={talk}
+                      isCentered={true}
+                      isHovered={isCardHovered}
+                      sectionInView={inView}
+                      soundEnabled={isCardSoundOn}
+                      singleTalk={false}
+                      onToggleSound={() => {
+                        if (isCardHovered) {
+                          setMutedOnHoverKey((prev) => (prev === cardKey ? null : cardKey));
+                          if (activeSoundKey === cardKey) setActiveSoundKey(null);
+                        } else {
+                          setActiveSoundKey((prev) => (prev === cardKey ? null : cardKey));
+                        }
+                      }}
+                      onSoundUnlocked={() => setMutedOnHoverKey(null)}
+                      onSoundEnded={() => setActiveSoundKey(null)}
+                    />
+                  </div>
+                </ScrollReveal>
               );
-            }}
-          />
+            })}
+          </div>
         )}
       </div>
     </section>

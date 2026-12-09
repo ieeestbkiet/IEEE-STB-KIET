@@ -25,10 +25,9 @@ import { CoreLeadCard, RegularMemberCard } from '../components/TeamCards';
 import { EventModal } from '../components/EventModal';
 import { CardGlow } from '../components/CardGlow';
 import { FallbackImage } from '../components/FallbackImage';
-import { DisintegratingEventsGallery } from '../components/DisintegratingEventsGallery';
 import { ExpertTalksSection } from '../components/ExpertTalksSection';
 import { ActiveFormsSection } from '../components/ActiveFormsSection';
-import WebThreads from '../components/WebThreads';
+import { formatSafeDate } from '../lib/format';
 
 const DEFAULT_HERO_PHOTO =
   'https://res.cloudinary.com/v1ap4ymi/image/upload/v1796162370/hero/ieee_branch_hero.jpg';
@@ -124,26 +123,6 @@ export default function HomePage() {
 
   return (
     <div className="relative flex flex-col min-h-screen bg-[#e8edf5] overflow-x-clip">
-      {/* Interactive WebThreads Background Layer for Home Preview */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none"
-      >
-        <WebThreads
-          colors={['#22d3ee', '#6366f1']}
-          coreColor="#5b5b5a"
-          threadCount={8}
-          spread={0.3}
-          lightMode
-          speed={0.25}
-          frequency={6}
-          taper={0.35}
-          nodes={2}
-          depth={0.85}
-          pulses={0.4}
-        />
-      </div>
-
       <div className="relative z-10 flex flex-col">
 
       {/* ===================================================================== */}
@@ -183,7 +162,7 @@ export default function HomePage() {
               </div>
             </ScrollReveal>
 
-            {events.length === 0 && (
+            {events.length === 0 ? (
               <ScrollReveal variant="fade-scale">
                 <EmptyState
                   icon={Calendar}
@@ -193,17 +172,58 @@ export default function HomePage() {
                   actionLabel="Visit Events Page"
                 />
               </ScrollReveal>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {events.map((evt: any, idx: number) => (
+                  <ScrollReveal key={evt._id} variant="fade-scale" delay={idx * 90}>
+                    <div
+                      onClick={() => setSelectedEvent(evt)}
+                      className="relative h-full p-4 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group cursor-pointer"
+                    >
+                      <CardGlow />
+                      <div>
+                        <div className="h-52 w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] flex items-center justify-center">
+                          <FallbackImage
+                            src={evt.imageUrl}
+                            alt={evt.title || 'IEEE Event'}
+                            className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"
+                            fallback={<Calendar className="w-10 h-10 text-ieee-blue/60" />}
+                          />
+                        </div>
+                        <div className="p-3 space-y-1.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-ieee-blue">
+                            {formatSafeDate(evt.eventDate)}
+                          </p>
+                          <h3 className="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug">
+                            {evt.title}
+                          </h3>
+                          {evt.description && (
+                            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                              {evt.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="p-3 pt-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedEvent(evt);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_5px_#c5d0e0,-2px_-2px_5px_#ffffff] border border-white/80 hover:text-ieee-dark transition"
+                        >
+                          <span>View Details</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </ScrollReveal>
+                ))}
+              </div>
             )}
           </div>
-
-          {events.length > 0 && (
-            <ScrollReveal variant="fade-scale" delay={80}>
-              <DisintegratingEventsGallery
-                events={events}
-                onSelectEvent={(evt) => setSelectedEvent(evt)}
-              />
-            </ScrollReveal>
-          )}
         </section>
       )}
 
