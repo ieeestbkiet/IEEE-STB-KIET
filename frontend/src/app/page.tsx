@@ -14,6 +14,7 @@ import {
   BookOpen,
   DollarSign,
   Mail,
+  Linkedin,
 } from 'lucide-react';
 import { fetcher } from '../lib/api';
 import { asArray, safeExternalUrl } from '../lib/format';
@@ -637,17 +638,46 @@ export default function HomePage() {
                       )}
                     </div>
 
-                    {dig.email && (
-                      <div className="mt-5 pt-3.5 border-t border-slate-300/40 flex justify-center">
-                        <a
-                          href={`mailto:${dig.email}`}
-                          className="neu-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-bold text-slate-700 hover:text-ieee-blue transition max-w-full"
-                        >
-                          <Mail className="w-3.5 h-3.5 text-ieee-blue shrink-0" />
-                          <span className="truncate">{dig.email}</span>
-                        </a>
-                      </div>
-                    )}
+                    {(() => {
+                      const lowerName = String(dig.name || '').toLowerCase();
+                      const rawLinkedin =
+                        dig.linkedinUrl ||
+                        dig.socialLinks?.linkedin ||
+                        (lowerName.includes('nitin')
+                          ? 'https://www.linkedin.com/in/dr-nitin-kumar-saxena-b963111a/'
+                          : lowerName.includes('neeraj')
+                          ? 'https://www.linkedin.com/in/dr-neeraj-gupta-86538717/'
+                          : '');
+                      const linkedinHref = rawLinkedin ? safeExternalUrl(rawLinkedin) : '';
+                      if (!dig.email && !linkedinHref) return null;
+
+                      return (
+                        <div className="mt-5 pt-3.5 border-t border-slate-300/40 w-full flex items-center justify-center gap-2">
+                          {linkedinHref && (
+                            <a
+                              href={linkedinHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="LinkedIn"
+                              aria-label={`${dig.name} LinkedIn`}
+                              className="neu-btn p-1.5 rounded-xl text-slate-500 hover:text-ieee-blue transition"
+                            >
+                              <Linkedin className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                          {dig.email && (
+                            <a
+                              href={`mailto:${dig.email}`}
+                              title={dig.email}
+                              aria-label={`Email ${dig.name}`}
+                              className="neu-btn p-1.5 rounded-xl text-slate-500 hover:text-ieee-blue transition"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </ScrollReveal>
               ))}
