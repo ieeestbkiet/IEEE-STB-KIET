@@ -173,18 +173,18 @@ export default function HomePage() {
                 />
               </ScrollReveal>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
                 {events.map((evt: any, idx: number) => (
                   <ScrollReveal key={evt._id} variant="fade-scale" delay={idx * 90}>
                     <div
                       onClick={() => setSelectedEvent(evt)}
-                      className="relative h-full p-4 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group cursor-pointer"
+                      className="relative h-full p-2.5 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between group cursor-pointer"
                     >
                       <CardGlow />
                       <div>
-                        <div className="h-52 w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] flex items-center justify-center">
+                        <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#e8edf5] shadow-[inset_1px_1px_3px_#c5d0e0,inset_-1px_-1px_3px_#ffffff] flex items-center justify-center">
                           <FallbackImage
-                            src={evt.imageUrl}
+                            src={evt.coverImage || evt.imageUrl}
                             alt={evt.title || 'IEEE Event'}
                             className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"
                             fallback={<Calendar className="w-10 h-10 text-ieee-blue/60" />}
