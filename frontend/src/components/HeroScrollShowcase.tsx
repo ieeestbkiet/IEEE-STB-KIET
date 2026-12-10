@@ -72,7 +72,7 @@ export const HeroScrollShowcase: React.FC<HeroScrollShowcaseProps> = ({
     if (slides.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % slides.length);
-    }, 3000);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
