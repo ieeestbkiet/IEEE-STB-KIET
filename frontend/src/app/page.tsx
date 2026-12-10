@@ -28,6 +28,7 @@ import { CardGlow } from '../components/CardGlow';
 import { FallbackImage } from '../components/FallbackImage';
 import { ExpertTalksSection } from '../components/ExpertTalksSection';
 import { ActiveFormsSection } from '../components/ActiveFormsSection';
+import { SubmitResearchModal } from '../components/SubmitResearchModal';
 import { formatSafeDate } from '../lib/format';
 
 const DEFAULT_HERO_PHOTO =
@@ -46,6 +47,7 @@ const SectionActionButton: React.FC<{ href: string; label: string }> = ({ href, 
 export default function HomePage() {
   const router = useRouter();
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
+  const [isSubmitResearchOpen, setIsSubmitResearchOpen] = useState(false);
 
   // Core site configuration & content
   const { data: contentData } = useSWR('/content', fetcher, { revalidateOnFocus: true });
@@ -449,7 +451,15 @@ export default function HomePage() {
                   subtitle={getSectionSubtitle('research', 'Peer-reviewed IEEE papers and technical literature by branch researchers')}
                   centered={false}
                 />
-                <div className="mb-12">
+                <div className="mb-12 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsSubmitResearchOpen(true)}
+                    className="neu-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold text-ieee-blue hover:text-ieee-dark transition"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Submit IEEE Paper</span>
+                  </button>
                   <SectionActionButton href="/research" label="Browse Publications" />
                 </div>
               </div>
@@ -707,6 +717,10 @@ export default function HomePage() {
       </div>
 
       <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      <SubmitResearchModal
+        isOpen={isSubmitResearchOpen}
+        onClose={() => setIsSubmitResearchOpen(false)}
+      />
     </div>
   );
 }

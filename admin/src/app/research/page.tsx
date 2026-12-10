@@ -26,6 +26,16 @@ interface ResearchPaperItem {
   abstract?: string;
   paperUrl?: string;
   doi?: string;
+  publishedIn?: string;
+  conferenceDate?: string;
+  ieeeXploreDate?: string;
+  publisher?: string;
+  electronicIsbn?: string;
+  podIsbn?: string;
+  conferenceLocation?: string;
+  submittedByEmail?: string;
+  submittedByCollegeId?: string;
+  status?: 'pending' | 'approved' | 'rejected';
   isPublished: boolean;
 }
 
@@ -175,6 +185,105 @@ export default function ResearchPapersPage() {
           <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-200 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* Pending Student Submissions Queue */}
+        {papers.some((p) => p.status === 'pending') && (
+          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-amber-900">
+                Pending Student Submissions ({papers.filter((p) => p.status === 'pending').length})
+              </h2>
+              <span className="text-[11px] font-semibold text-amber-700">
+                Verify KIET Email &amp; College ID before accepting
+              </span>
+            </div>
+            <div className="space-y-3">
+              {papers
+                .filter((p) => p.status === 'pending')
+                .map((p) => (
+                  <div
+                    key={p._id}
+                    className="bg-white rounded-xl border border-amber-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1.5 flex-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px] uppercase">
+                          Pending Review
+                        </span>
+                        {p.submittedByEmail && (
+                          <span className="px-2 py-0.5 rounded bg-blue-50 text-ieee-blue font-semibold">
+                            {p.submittedByEmail}
+                          </span>
+                        )}
+                        {p.submittedByCollegeId && (
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-semibold">
+                            ID: {p.submittedByCollegeId}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900">{p.title}</h3>
+                      <p className="text-slate-600">
+                        <span className="font-semibold">Authors:</span> {p.authors.join(', ')}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-600 pt-1">
+                        {p.publishedIn && <p><span className="font-semibold">Published in:</span> {p.publishedIn}</p>}
+                        {p.conferenceDate && <p><span className="font-semibold">Conference Date:</span> {p.conferenceDate}</p>}
+                        {p.ieeeXploreDate && <p><span className="font-semibold">Added to IEEE Xplore:</span> {p.ieeeXploreDate}</p>}
+                        {p.doi && <p><span className="font-semibold">DOI:</span> {p.doi}</p>}
+                        {p.publisher && <p><span className="font-semibold">Publisher:</span> {p.publisher}</p>}
+                        {p.conferenceLocation && <p><span className="font-semibold">Location:</span> {p.conferenceLocation}</p>}
+                        {p.electronicIsbn && <p><span className="font-semibold">Electronic ISBN:</span> {p.electronicIsbn}</p>}
+                        {p.podIsbn && <p><span className="font-semibold">PoD ISBN:</span> {p.podIsbn}</p>}
+                      </div>
+                      {p.paperUrl && (
+                        <a
+                          href={p.paperUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-ieee-blue font-semibold hover:underline pt-1"
+                        >
+                          <span>Open IEEE Xplore Link</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {(isSuperAdmin || hasPermission('research_papers', 'edit')) && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.patch(`/research/${p._id}/review`, { status: 'approved' });
+                              fetchPapers();
+                            } catch (err: any) {
+                              alert(err.message || 'Failed to approve paper');
+                            }
+                          }}
+                          className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                        >
+                          Accept &amp; Publish
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.patch(`/research/${p._id}/review`, { status: 'rejected' });
+                              fetchPapers();
+                            } catch (err: any) {
+                              alert(err.message || 'Failed to reject paper');
+                            }
+                          }}
+                          className="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+            </div>
           </div>
         )}
 
