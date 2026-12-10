@@ -191,6 +191,20 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
       { group: 'about', key: 'point_2', label: 'Affiliation Bullet Point 2', type: 'text' },
       { group: 'about', key: 'cta_text', label: 'Team Link Button Label', type: 'text' },
 
+      // IEEE Chapters & Affinities
+      { group: 'chapters', key: 'chapters_badge', label: 'Chapters Section Badge', type: 'text' },
+      { group: 'chapters', key: 'chapters_branch_name', label: 'Student Branch Name', type: 'text' },
+      { group: 'chapters', key: 'chapters_branch_code', label: 'Student Branch Code', type: 'text' },
+      { group: 'chapters', key: 'chapters_branch_desc', label: 'Student Branch Description', type: 'textarea' },
+      { group: 'chapters', key: 'chapters_wie_name', label: 'WIE Affinity Name', type: 'text' },
+      { group: 'chapters', key: 'chapters_wie_code', label: 'WIE Affinity Code', type: 'text' },
+      { group: 'chapters', key: 'chapters_wie_desc', label: 'WIE Affinity Description', type: 'textarea' },
+      { group: 'chapters', key: 'chapters_cis_name', label: 'Chapter 1 Name (CIS11)', type: 'text' },
+      { group: 'chapters', key: 'chapters_cis_code', label: 'Chapter 1 Code (SBC11398)', type: 'text' },
+      { group: 'chapters', key: 'chapters_sps_name', label: 'Chapter 2 Name (SP01)', type: 'text' },
+      { group: 'chapters', key: 'chapters_sps_code', label: 'Chapter 2 Code (SBC11398A)', type: 'text' },
+      { group: 'chapters', key: 'chapters_linkedin_url', label: 'KIET IEEE LinkedIn URL', type: 'url' },
+
       // Highlights
       { group: 'highlights', key: 'members_count', label: 'Highlight: Student Members Count', type: 'text' },
       { group: 'highlights', key: 'events_count', label: 'Highlight: Events & Workshops Count', type: 'text' },
