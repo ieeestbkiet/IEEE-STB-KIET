@@ -718,101 +718,114 @@ export default function HomePage() {
       {/* ===================================================================== */}
       {/* 9. ACTIVE IEEE CHAPTERS & AFFINITIES AT KIET                          */}
       {/* ===================================================================== */}
-      <section id="chapters" className="scroll-mt-20 py-20 border-t border-white/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal variant="fade-up">
-            <SectionHeader
-              badge="Active Chapters & Affinities"
-              title="IEEE Chapters at KIET"
-              subtitle="IEEE Student Branch at KIET is successfully running from 18 September 2025 and presently has active chapters, including IEEE Signal Processing Society (SPS) and IEEE Women in Engineering (WIE)."
-            />
-          </ScrollReveal>
+      {isSectionVisible('chapters') && (() => {
+        const chaptersContent = dict.chapters || {};
+        return (
+          <section id="chapters" className="scroll-mt-20 py-20 border-t border-white/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <ScrollReveal variant="fade-up">
+                <SectionHeader
+                  badge={chaptersContent.chapters_badge || 'Active Chapters & Affinities'}
+                  title={getSectionTitle('chapters', 'IEEE Chapters at KIET')}
+                  subtitle={getSectionSubtitle(
+                    'chapters',
+                    'IEEE Student Branch at KIET is successfully running from 18 September 2025 and presently has active chapters, including IEEE Signal Processing Society (SPS) and IEEE Women in Engineering (WIE).'
+                  )}
+                />
+              </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 max-w-6xl mx-auto">
-            <ScrollReveal variant="fade-scale" delay={0}>
-              <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
-                <CardGlow />
-                <div className="space-y-2.5">
-                  <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
-                    Student Branch
-                  </span>
-                  <h3 className="text-lg font-extrabold text-slate-900">
-                    KIET Group Of Institutions
-                  </h3>
-                  <p className="text-xs font-mono font-bold text-ieee-blue">
-                    Branch Code: STB11398
-                  </p>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Running actively since 18 September 2025, driving technical innovation, research, and student leadership.
-                  </p>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-scale" delay={90}>
-              <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
-                <CardGlow />
-                <div className="space-y-2.5">
-                  <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
-                    KIET Affinities
-                  </span>
-                  <h3 className="text-lg font-extrabold text-slate-900">
-                    KIET Group Of Institutions, WIE
-                  </h3>
-                  <p className="text-xs font-mono font-bold text-ieee-blue">
-                    Affinity Code: SBA11398
-                  </p>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    IEEE Women in Engineering (WIE) Affinity Group empowering women engineers and technologists at KIET.
-                  </p>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-scale" delay={180}>
-              <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
-                <CardGlow />
-                <div className="space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
-                    Student Branch Chapters
-                  </span>
-                  <div className="space-y-2.5">
-                    <div className="p-3 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60">
-                      <p className="text-xs font-extrabold text-slate-900">
-                        1. KIET Group Of Institutions, CIS11
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-7 max-w-6xl mx-auto">
+                <ScrollReveal variant="fade-scale" delay={0}>
+                  <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
+                    <CardGlow />
+                    <div className="space-y-2.5">
+                      <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                        Student Branch
+                      </span>
+                      <h3 className="text-lg font-extrabold text-slate-900">
+                        {chaptersContent.chapters_branch_name || 'KIET Group Of Institutions'}
+                      </h3>
+                      <p className="text-xs font-mono font-bold text-ieee-blue">
+                        Branch Code: {chaptersContent.chapters_branch_code || 'STB11398'}
                       </p>
-                      <p className="text-[11px] font-mono font-bold text-ieee-blue mt-0.5">
-                        SBC11398
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60">
-                      <p className="text-xs font-extrabold text-slate-900">
-                        2. KIET Group Of Institutions, SP01
-                      </p>
-                      <p className="text-[11px] font-mono font-bold text-ieee-blue mt-0.5">
-                        SBC11398A · Signal Processing Society (SPS)
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {chaptersContent.chapters_branch_desc ||
+                          'Running actively since 18 September 2025, driving technical innovation, research, and student leadership.'}
                       </p>
                     </div>
                   </div>
-                </div>
-              </div>
-            </ScrollReveal>
-          </div>
+                </ScrollReveal>
 
-          <div className="mt-10 flex justify-center">
-            <a
-              href="https://www.linkedin.com/in/ieee-stb-kiet-664263433/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="neu-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-extrabold text-ieee-blue hover:text-ieee-dark transition"
-            >
-              <Linkedin className="w-4 h-4" />
-              <span>More Details on KIET IEEE Student Branch LinkedIn</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-      </section>
+                <ScrollReveal variant="fade-scale" delay={90}>
+                  <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
+                    <CardGlow />
+                    <div className="space-y-2.5">
+                      <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                        KIET Affinities
+                      </span>
+                      <h3 className="text-lg font-extrabold text-slate-900">
+                        {chaptersContent.chapters_wie_name || 'KIET Group Of Institutions, WIE'}
+                      </h3>
+                      <p className="text-xs font-mono font-bold text-ieee-blue">
+                        Affinity Code: {chaptersContent.chapters_wie_code || 'SBA11398'}
+                      </p>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {chaptersContent.chapters_wie_desc ||
+                          'IEEE Women in Engineering (WIE) Affinity Group empowering women engineers and technologists at KIET.'}
+                      </p>
+                    </div>
+                  </div>
+                </ScrollReveal>
+
+                <ScrollReveal variant="fade-scale" delay={180}>
+                  <div className="relative h-full p-6 rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 flex flex-col justify-between">
+                    <CardGlow />
+                    <div className="space-y-3">
+                      <span className="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                        Student Branch Chapters
+                      </span>
+                      <div className="space-y-2.5">
+                        <div className="p-3 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60">
+                          <p className="text-xs font-extrabold text-slate-900">
+                            {chaptersContent.chapters_cis_name || '1. KIET Group Of Institutions, CIS11'}
+                          </p>
+                          <p className="text-[11px] font-mono font-bold text-ieee-blue mt-0.5">
+                            {chaptersContent.chapters_cis_code || 'SBC11398'}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-[#e8edf5] shadow-[inset_2px_2px_5px_#c5d0e0,inset_-2px_-2px_5px_#ffffff] border border-white/60">
+                          <p className="text-xs font-extrabold text-slate-900">
+                            {chaptersContent.chapters_sps_name || '2. KIET Group Of Institutions, SP01'}
+                          </p>
+                          <p className="text-[11px] font-mono font-bold text-ieee-blue mt-0.5">
+                            {chaptersContent.chapters_sps_code || 'SBC11398A · Signal Processing Society (SPS)'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              </div>
+
+              <div className="mt-10 flex justify-center">
+                <a
+                  href={
+                    chaptersContent.chapters_linkedin_url ||
+                    'https://www.linkedin.com/in/ieee-stb-kiet-664263433/'
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="neu-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-extrabold text-ieee-blue hover:text-ieee-dark transition"
+                >
+                  <Linkedin className="w-4 h-4" />
+                  <span>More Details on KIET IEEE Student Branch LinkedIn</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
       </div>
 
       <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />

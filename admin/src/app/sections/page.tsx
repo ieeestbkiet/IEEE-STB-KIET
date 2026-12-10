@@ -38,6 +38,7 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'sponsors', title: 'Our Partners & Sponsors', subtitle: 'Organizations Supporting Our Mission', orderIndex: 6 },
   { sectionKey: 'recruitment', title: 'Forms & Registrations', subtitle: 'Only visible when an active form is enabled', orderIndex: 7 },
   { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 8 },
+  { sectionKey: 'chapters', title: 'IEEE Chapters at KIET', subtitle: 'IEEE Student Branch at KIET is successfully running from 18 September 2025 with active chapters SPS and WIE.', orderIndex: 9 },
 ];
 
 export default function SectionConfigPage() {
