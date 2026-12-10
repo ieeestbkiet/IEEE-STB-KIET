@@ -251,10 +251,10 @@ export default function SiteContentPage() {
               <div>
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Images className="w-4 h-4 text-ieee-blue" />
-                  Landing Page Hero Slideshow (5s Auto-Slide Loop)
+                  Landing Page Hero Slideshow (3s Auto-Slide Loop)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Add 5-6 hero images and set their Priority Order (#1 shows first on initial load, then slides every 5 seconds).
+                  Add 5-6 hero images and set their Priority Order (#1 shows first on initial load, then slides every 3 seconds).
                 </p>
               </div>
               <button
