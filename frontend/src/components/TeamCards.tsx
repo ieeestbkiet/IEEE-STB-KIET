@@ -190,7 +190,7 @@ export const RegularMemberCard: React.FC<{ member: any; index: number }> = ({ me
           <FallbackImage
             src={photoUrl}
             alt={member.name}
-            className={`relative z-10 w-32 h-40 mb-1 overflow-hidden ${blobShape} border-2 border-white/85 shadow-md bg-gradient-to-br ${blobGradient} object-cover object-top group-hover:scale-105 transition-transform duration-500`}
+            className="relative z-10 w-36 h-44 object-contain object-bottom filter contrast-105 group-hover:scale-105 transition-transform duration-500 drop-shadow-md"
             fallback={initialsFallback}
           />
         </div>
