@@ -41,7 +41,7 @@ import {
   STARTER_TEMPLATES,
 } from './formHelpers';
 
-const DEFAULT_PUBLIC_SITE_URL = 'https://ieee-stb-kiet-eight.vercel.app';
+const DEFAULT_PUBLIC_SITE_URL = 'https://ieee.kiet.edu';
 
 export default function CustomFormsManagerPage() {
   const { isSuperAdmin, hasPermission, user, loading: authLoading } = useAuth();

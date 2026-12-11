@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const DEFAULT_PUBLIC_SITE_URL = 'https://ieee-stb-kiet-eight.vercel.app';
+const DEFAULT_PUBLIC_SITE_URL = 'https://ieee.kiet.edu';
 const LOCAL_PUBLIC_SITE_URL = 'http://localhost:3000';
 
 const resolvePublicSiteUrl = (isLocalBrowser = false): string => {
