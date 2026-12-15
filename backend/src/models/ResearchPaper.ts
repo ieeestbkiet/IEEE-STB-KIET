@@ -17,6 +17,7 @@ export interface IResearchPaper extends Document {
   conferenceLocation?: string;
   submittedByEmail?: string;
   submittedByCollegeId?: string;
+  department?: string;
   status: 'pending' | 'approved' | 'rejected';
   reviewedBy?: string;
   reviewedAt?: Date;
@@ -43,6 +44,7 @@ const ResearchPaperSchema = new Schema<IResearchPaper>(
     conferenceLocation: { type: String, default: '' },
     submittedByEmail: { type: String, default: '' },
     submittedByCollegeId: { type: String, default: '' },
+    department: { type: String, default: '' },
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],

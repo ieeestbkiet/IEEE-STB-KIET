@@ -30,6 +30,7 @@ import { FallbackImage } from '../components/FallbackImage';
 import { ExpertTalksSection } from '../components/ExpertTalksSection';
 import { ActiveFormsSection } from '../components/ActiveFormsSection';
 import { SubmitResearchModal } from '../components/SubmitResearchModal';
+import { ResearchDetailsModal } from '../components/ResearchDetailsModal';
 import { FlipbookModal, PublicMagazine, resolvePublicationPdfUrl } from '../components/FlipbookModal';
 import { formatSafeDate } from '../lib/format';
 
@@ -49,6 +50,7 @@ const SectionActionButton: React.FC<{ href: string; label: string }> = ({ href, 
 export default function HomePage() {
   const router = useRouter();
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
+  const [selectedPaper, setSelectedPaper] = useState<any | null>(null);
   const [isSubmitResearchOpen, setIsSubmitResearchOpen] = useState(false);
   const [activeMagazine, setActiveMagazine] = useState<PublicMagazine | null>(null);
 
@@ -500,7 +502,10 @@ export default function HomePage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {papers.map((paper: any, idx: number) => (
                   <ScrollReveal key={paper._id} variant="fade-up" delay={idx * 100}>
-                    <div className="relative h-full neu-card rounded-3xl p-6 border border-white/70 flex flex-col justify-between space-y-4 hover:-translate-y-1 transition-all duration-300">
+                    <div
+                      onClick={() => setSelectedPaper(paper)}
+                      className="relative h-full neu-card rounded-3xl p-6 border border-white/70 flex flex-col justify-between space-y-4 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                    >
                       <CardGlow />
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
@@ -519,17 +524,30 @@ export default function HomePage() {
                         </p>
                       </div>
 
-                      {paper.paperUrl && safeExternalUrl(paper.paperUrl) !== '#' && (
-                        <a
-                          href={safeExternalUrl(paper.paperUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="neu-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark transition"
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPaper(paper);
+                          }}
+                          className="neu-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-ieee-blue transition"
                         >
-                          <span>Read Paper</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
+                          <span>View Details</span>
+                        </button>
+                        {paper.paperUrl && safeExternalUrl(paper.paperUrl) !== '#' && (
+                          <a
+                            href={safeExternalUrl(paper.paperUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="neu-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark transition"
+                          >
+                            <span>Read Paper</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </ScrollReveal>
                 ))}
@@ -945,6 +963,7 @@ export default function HomePage() {
       </div>
 
       <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      <ResearchDetailsModal paper={selectedPaper} onClose={() => setSelectedPaper(null)} />
       <SubmitResearchModal
         isOpen={isSubmitResearchOpen}
         onClose={() => setIsSubmitResearchOpen(false)}

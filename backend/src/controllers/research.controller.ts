@@ -34,6 +34,114 @@ export const getPublicPapers = async (req: Request, res: Response) => {
   }
 };
 
+const formatCrossrefDate = (dateParts?: number[][]): string => {
+  const parts = dateParts?.[0];
+  if (!Array.isArray(parts) || parts.length === 0) return '';
+  const [y, m, d] = parts;
+  if (!y) return '';
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  if (d && m && months[m - 1]) return `${d} ${months[m - 1]} ${y}`;
+  if (m && months[m - 1]) return `${months[m - 1]} ${y}`;
+  return String(y);
+};
+
+export const lookupPaperByDoiOrUrl = async (req: Request, res: Response) => {
+  try {
+    const rawDoi = String(req.query.doi || '').trim();
+    const rawUrl = String(req.query.url || '').trim();
+
+    let doiMatch = rawDoi.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/)?.[0] || '';
+    if (!doiMatch && rawUrl) {
+      doiMatch = rawUrl.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/)?.[0] || '';
+    }
+
+    let work: any = null;
+
+    if (doiMatch) {
+      const crRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doiMatch)}`, {
+        headers: { 'User-Agent': 'IEEE-STB-KIET-Portal/1.0 (mailto:ieee_stb@kiet.edu)' },
+      });
+      if (crRes.ok) {
+        const crJson: any = await crRes.json();
+        work = crJson?.message || null;
+      }
+    } else if (rawUrl) {
+      const docIdMatch = rawUrl.match(/ieeexplore\.ieee\.org\/(?:abstract\/)?document\/(\d+)/i);
+      const docId = docIdMatch?.[1];
+      if (docId) {
+        const searchRes = await fetch(
+          `https://api.crossref.org/works?query=${encodeURIComponent(docId)}&filter=prefix:10.1109&rows=1`,
+          { headers: { 'User-Agent': 'IEEE-STB-KIET-Portal/1.0 (mailto:ieee_stb@kiet.edu)' } }
+        );
+        if (searchRes.ok) {
+          const searchJson: any = await searchRes.json();
+          const candidate = searchJson?.message?.items?.[0];
+          if (candidate && (String(candidate.DOI || '').includes(docId) || String(candidate.URL || '').includes(docId))) {
+            work = candidate;
+            doiMatch = candidate.DOI || '';
+          }
+        }
+      }
+    }
+
+    if (!work) {
+      return res.status(404).json({
+        success: false,
+        message: 'Could not auto-fetch metadata from Crossref. Please enter the DOI (e.g. 10.1109/...) or fill details manually below.',
+      });
+    }
+
+    const authorsList: string[] = Array.isArray(work.author)
+      ? work.author
+          .map((a: any) => [a.given, a.family].filter(Boolean).join(' ').trim())
+          .filter(Boolean)
+      : [];
+
+    const isbns: string[] = Array.isArray(work.ISBN) ? work.ISBN : [];
+    const pubDateStr =
+      formatCrossrefDate(work['published-online']?.['date-parts']) ||
+      formatCrossrefDate(work['published-print']?.['date-parts']) ||
+      formatCrossrefDate(work.issued?.['date-parts']) ||
+      formatCrossrefDate(work.created?.['date-parts']);
+
+    const confDateStr = formatCrossrefDate(work.event?.start?.['date-parts']);
+    const resolvedDoi = work.DOI || doiMatch;
+    const docIdFromDoi = resolvedDoi ? resolvedDoi.split('.').pop() : '';
+    const inferredXploreUrl =
+      rawUrl && rawUrl.includes('ieeexplore.ieee.org')
+        ? rawUrl
+        : work.URL && String(work.URL).includes('ieeexplore.ieee.org')
+        ? work.URL
+        : docIdFromDoi && /^\d+$/.test(docIdFromDoi)
+        ? `https://ieeexplore.ieee.org/document/${docIdFromDoi}`
+        : work.URL || '';
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        title: Array.isArray(work.title) ? work.title[0] || '' : work.title || '',
+        authors: authorsList.join(', '),
+        publishedIn: Array.isArray(work['container-title'])
+          ? work['container-title'][0] || work.event?.name || ''
+          : work['container-title'] || work.event?.name || '',
+        publisher: work.publisher || 'IEEE',
+        doi: resolvedDoi || '',
+        paperUrl: inferredXploreUrl,
+        conferenceDate: confDateStr || '',
+        ieeeXploreDate: pubDateStr || '',
+        electronicIsbn: isbns[0] || '',
+        podIsbn: isbns[1] || '',
+        conferenceLocation: work.event?.location || '',
+      },
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Lookup failed' });
+  }
+};
+
 export const submitPublicPaper = async (req: Request, res: Response) => {
   try {
     const {
@@ -48,13 +156,11 @@ export const submitPublicPaper = async (req: Request, res: Response) => {
       podIsbn,
       conferenceLocation,
       paperUrl,
-      abstract,
+      department,
       submittedByEmail,
-      submittedByCollegeId,
     } = req.body;
 
     const email = String(submittedByEmail || '').trim().toLowerCase();
-    const collegeId = String(submittedByCollegeId || '').trim();
 
     if (!email.endsWith('@kiet.edu')) {
       return res.status(400).json({
@@ -62,10 +168,10 @@ export const submitPublicPaper = async (req: Request, res: Response) => {
         message: 'Only valid KIET college email addresses (@kiet.edu) are allowed to submit papers.',
       });
     }
-    if (!collegeId || collegeId.length < 6) {
+    if (!String(department || '').trim()) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide your valid KIET College ID / Roll Number (e.g. 202501100300041).',
+        message: 'Please select your KIET department.',
       });
     }
 
@@ -95,7 +201,7 @@ export const submitPublicPaper = async (req: Request, res: Response) => {
       });
     }
 
-    const yearMatch = String(conferenceDate || ieeeXploreDate || '').match(/\b(19|20)\d{2}\b/);
+    const yearMatch = String(conferenceDate || ieeeXploreDate || doi || '').match(/\b(19|20)\d{2}\b/);
     const parsedYear = yearMatch ? Number(yearMatch[0]) : new Date().getFullYear();
 
     const paper = await ResearchPaper.create({
@@ -112,9 +218,8 @@ export const submitPublicPaper = async (req: Request, res: Response) => {
       podIsbn: String(podIsbn || '').trim(),
       conferenceLocation: String(conferenceLocation || '').trim(),
       paperUrl: cleanUrl,
-      abstract: String(abstract || '').trim(),
+      department: String(department).trim(),
       submittedByEmail: email,
-      submittedByCollegeId: collegeId,
       status: 'pending',
       isPublished: false,
     });

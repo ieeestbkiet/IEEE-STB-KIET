@@ -35,6 +35,7 @@ interface ResearchPaperItem {
   conferenceLocation?: string;
   submittedByEmail?: string;
   submittedByCollegeId?: string;
+  department?: string;
   status?: 'pending' | 'approved' | 'rejected';
   isPublished: boolean;
 }
@@ -196,7 +197,7 @@ export default function ResearchPapersPage() {
                 Pending Student Submissions ({papers.filter((p) => p.status === 'pending').length})
               </h2>
               <span className="text-[11px] font-semibold text-amber-700">
-                Verify KIET Email &amp; College ID before accepting
+                Verify KIET Email &amp; Department manually before accepting
               </span>
             </div>
             <div className="space-y-3">
@@ -215,6 +216,11 @@ export default function ResearchPapersPage() {
                         {p.submittedByEmail && (
                           <span className="px-2 py-0.5 rounded bg-blue-50 text-ieee-blue font-semibold">
                             {p.submittedByEmail}
+                          </span>
+                        )}
+                        {p.department && (
+                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">
+                            {p.department}
                           </span>
                         )}
                         {p.submittedByCollegeId && (

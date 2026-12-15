@@ -8,9 +8,11 @@ import { asArray, safeExternalUrl } from '../../lib/format';
 import { SectionHeader } from '../../components/SectionHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { CardGlow } from '../../components/CardGlow';
+import { ResearchDetailsModal } from '../../components/ResearchDetailsModal';
 
 export default function ResearchPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedPaper, setSelectedPaper] = useState<any | null>(null);
   const { data: papersRes, isLoading } = useSWR('/research', fetcher);
   const papers = asArray(papersRes?.data);
 
@@ -66,7 +68,8 @@ export default function ResearchPage() {
             {filtered.map((paper: any) => (
               <div
                 key={paper._id}
-                className="relative neu-card rounded-3xl border border-white/60 p-6 sm:p-8 space-y-4 hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300"
+                onClick={() => setSelectedPaper(paper)}
+                className="relative neu-card rounded-3xl border border-white/60 p-6 sm:p-8 space-y-4 hover:shadow-[-10px_-10px_20px_#ffffff,10px_10px_20px_#c4d0e0] transition-all duration-300 cursor-pointer"
               >
                 <CardGlow />
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -100,24 +103,37 @@ export default function ResearchPage() {
                   </div>
                 )}
 
-                {paper.paperUrl && (
-                  <div className="pt-2">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedPaper(paper);
+                    }}
+                    className="neu-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-ieee-blue transition"
+                  >
+                    <span>View Full Details</span>
+                  </button>
+                  {paper.paperUrl && (
                     <a
                       href={paper.paperUrl}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
                       className="neu-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-ieee-blue hover:text-ieee-dark transition"
                     >
                       <span>Read Publication on IEEE Xplore / Journal</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      <ResearchDetailsModal paper={selectedPaper} onClose={() => setSelectedPaper(null)} />
     </div>
   );
 }

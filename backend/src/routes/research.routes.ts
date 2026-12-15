@@ -3,6 +3,7 @@ import { authenticate } from '../middleware/authMiddleware';
 import { requirePermission } from '../middleware/rbacMiddleware';
 import {
   getPublicPapers,
+  lookupPaperByDoiOrUrl,
   submitPublicPaper,
   getAllPapers,
   createPaper,
@@ -15,6 +16,7 @@ const router = Router();
 
 // Public
 router.get('/', getPublicPapers);
+router.get('/lookup', lookupPaperByDoiOrUrl);
 router.post('/submit', submitPublicPaper);
 
 // Research Lead & Super Admin
