@@ -133,6 +133,15 @@ export const uploadPublicationPdf = async (req: AuthenticatedRequest, res: Respo
   }
 };
 
+const extractGoogleDriveFileId = (url: string): string | null => {
+  const clean = String(url || '').trim();
+  const fileMatch = clean.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  if (fileMatch?.[1]) return fileMatch[1];
+  const idMatch = clean.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+  if (idMatch?.[1]) return idMatch[1];
+  return null;
+};
+
 export const streamPublicationPdf = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -140,23 +149,59 @@ export const streamPublicationPdf = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Invalid publication ID' });
     }
 
+    const isDownload = req.query.download === '1';
+
     const fileDoc = await PublicationFile.findOne({ publicationId: id });
-    if (!fileDoc || !fileDoc.data) {
+    if (fileDoc && fileDoc.data) {
+      const safeName = (fileDoc.filename || 'ieee-magazine.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(fileDoc.sizeBytes || fileDoc.data.length));
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader(
+        'Content-Disposition',
+        `${isDownload ? 'attachment' : 'inline'}; filename="${safeName}"`
+      );
+      return res.send(fileDoc.data);
+    }
+
+    const pub = await Publication.findById(id);
+    const driveId = pub?.pdfUrl ? extractGoogleDriveFileId(pub.pdfUrl) : null;
+    if (!pub || !driveId) {
       return res.status(404).json({ success: false, message: 'PDF file not found' });
     }
 
-    const isDownload = req.query.download === '1';
-    const safeName = (fileDoc.filename || 'ieee-magazine.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const candidates = [
+      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveId)}`,
+      `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveId)}&export=download&confirm=t`,
+    ];
 
+    let pdfBuffer: Buffer | null = null;
+    for (const candidateUrl of candidates) {
+      const driveRes = await fetch(candidateUrl, { redirect: 'follow' });
+      if (!driveRes.ok) continue;
+      const buf = Buffer.from(await driveRes.arrayBuffer());
+      if (buf.subarray(0, 4).toString('ascii') === '%PDF') {
+        pdfBuffer = buf;
+        break;
+      }
+    }
+
+    if (!pdfBuffer) {
+      return res.status(502).json({
+        success: false,
+        message: 'Could not fetch PDF from Google Drive. Ensure the file is shared as "Anyone with the link → Viewer".',
+      });
+    }
+
+    const safeTitle = (pub.title || 'ieee-magazine').replace(/[^a-zA-Z0-9._-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Length', String(fileDoc.sizeBytes || fileDoc.data.length));
+    res.setHeader('Content-Length', String(pdfBuffer.length));
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader(
       'Content-Disposition',
-      `${isDownload ? 'attachment' : 'inline'}; filename="${safeName}"`
+      `${isDownload ? 'attachment' : 'inline'}; filename="${safeTitle}.pdf"`
     );
-
-    return res.send(fileDoc.data);
+    return res.send(pdfBuffer);
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }

@@ -30,11 +30,14 @@ interface FlipbookModalProps {
   onDownload: (pub: PublicMagazine) => void;
 }
 
-export const resolvePublicationPdfUrl = (pdfUrl: string): string => {
+export const resolvePublicationPdfUrl = (pdfUrl: string, pubId?: string): string => {
   const clean = String(pdfUrl || '').trim();
   if (!clean) return '';
   if (clean.startsWith('/')) {
     return `${getApiBaseUrl()}${clean}`;
+  }
+  if (clean.includes('drive.google.com') && pubId) {
+    return `${getApiBaseUrl()}/publications/${pubId}/pdf`;
   }
   return clean;
 };
@@ -64,7 +67,7 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         setCurrentPage(1);
         setZoom(1);
 
-        const resolvedUrl = resolvePublicationPdfUrl(publication.pdfUrl);
+        const resolvedUrl = resolvePublicationPdfUrl(publication.pdfUrl, publication._id);
         if (!resolvedUrl) {
           throw new Error('No PDF URL configured for this magazine.');
         }

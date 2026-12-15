@@ -77,9 +77,10 @@ export default function HomePage() {
 
   const handleDownloadMagazine = (pub: PublicMagazine) => {
     api.post(`/publications/${pub._id}/download`, {}).catch(() => {});
-    const resolved = resolvePublicationPdfUrl(pub.pdfUrl);
+    const resolved = resolvePublicationPdfUrl(pub.pdfUrl, pub._id);
     if (!resolved) return;
-    const downloadUrl = pub.pdfUrl.startsWith('/')
+    const isProxiedOrStored = pub.pdfUrl.startsWith('/') || pub.pdfUrl.includes('drive.google.com');
+    const downloadUrl = isProxiedOrStored
       ? `${resolved}${resolved.includes('?') ? '&' : '?'}download=1`
       : resolved;
     window.open(downloadUrl, '_blank', 'noopener,noreferrer');
