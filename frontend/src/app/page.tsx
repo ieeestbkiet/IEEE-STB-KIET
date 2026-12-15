@@ -15,8 +15,9 @@ import {
   DollarSign,
   Mail,
   Linkedin,
+  Download,
 } from 'lucide-react';
-import { fetcher } from '../lib/api';
+import { fetcher, api } from '../lib/api';
 import { asArray, safeExternalUrl } from '../lib/format';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyState } from '../components/EmptyState';
@@ -29,6 +30,7 @@ import { FallbackImage } from '../components/FallbackImage';
 import { ExpertTalksSection } from '../components/ExpertTalksSection';
 import { ActiveFormsSection } from '../components/ActiveFormsSection';
 import { SubmitResearchModal } from '../components/SubmitResearchModal';
+import { FlipbookModal, PublicMagazine, resolvePublicationPdfUrl } from '../components/FlipbookModal';
 import { formatSafeDate } from '../lib/format';
 
 const DEFAULT_HERO_PHOTO =
@@ -48,6 +50,7 @@ export default function HomePage() {
   const router = useRouter();
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [isSubmitResearchOpen, setIsSubmitResearchOpen] = useState(false);
+  const [activeMagazine, setActiveMagazine] = useState<PublicMagazine | null>(null);
 
   // Core site configuration & content
   const { data: contentData } = useSWR('/content', fetcher, { revalidateOnFocus: true });
@@ -61,6 +64,24 @@ export default function HomePage() {
   const { data: researchRes } = useSWR('/research', fetcher, { revalidateOnFocus: true });
   const { data: sponsorsRes } = useSWR('/sponsors', fetcher, { revalidateOnFocus: true });
   const { data: dignitariesRes } = useSWR('/dignitaries', fetcher, { revalidateOnFocus: true });
+  const { data: publicationsRes } = useSWR('/publications', fetcher, { revalidateOnFocus: true });
+
+  const publications = asArray<PublicMagazine>(publicationsRes?.data);
+
+  const handleOpenMagazine = (pub: PublicMagazine) => {
+    setActiveMagazine(pub);
+    api.post(`/publications/${pub._id}/read`, {}).catch(() => {});
+  };
+
+  const handleDownloadMagazine = (pub: PublicMagazine) => {
+    api.post(`/publications/${pub._id}/download`, {}).catch(() => {});
+    const resolved = resolvePublicationPdfUrl(pub.pdfUrl);
+    if (!resolved) return;
+    const downloadUrl = pub.pdfUrl.startsWith('/')
+      ? `${resolved}${resolved.includes('?') ? '&' : '?'}download=1`
+      : resolved;
+    window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const dict = contentData?.dictionary || {};
   const heroContent = dict.hero || {};
@@ -519,6 +540,101 @@ export default function HomePage() {
       )}
 
       {/* ===================================================================== */}
+      {/* 5.5 DIGITAL MAGAZINES & PDF FLIPBOOKS                                 */}
+      {/* ===================================================================== */}
+      {isSectionVisible('publications') && publications.length > 0 && (
+        <section id="publications" className="scroll-mt-20 py-20 border-b border-white/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <ScrollReveal variant="fade-up">
+              <SectionHeader
+                badge="Digital Library"
+                title={getSectionTitle('publications', 'Digital Magazines & Brochures')}
+                subtitle={getSectionSubtitle(
+                  'publications',
+                  'Read our interactive flipbook editions or download the PDF'
+                )}
+              />
+            </ScrollReveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 max-w-6xl mx-auto">
+              {publications.map((pub, idx) => (
+                <ScrollReveal key={pub._id} variant="fade-scale" delay={idx * 90}>
+                  <div className="relative h-full rounded-3xl bg-[#e8edf5] shadow-[8px_8px_18px_#c5d0e0,-8px_-8px_18px_#ffffff] border border-white/80 overflow-hidden flex flex-col justify-between group">
+                    <CardGlow />
+                    <div>
+                      <div
+                        onClick={() => handleOpenMagazine(pub)}
+                        className="aspect-[3/4] w-full overflow-hidden bg-gradient-to-br from-[#001a38] via-[#002855] to-[#00629b] flex items-center justify-center cursor-pointer relative"
+                      >
+                        {pub.coverImageUrl ? (
+                          <FallbackImage
+                            src={pub.coverImageUrl}
+                            alt={pub.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            fallback={<BookOpen className="w-12 h-12 text-white/70" />}
+                          />
+                        ) : (
+                          <div className="p-6 text-center text-white space-y-3">
+                            <BookOpen className="w-12 h-12 text-sky-300 mx-auto" />
+                            <p className="text-sm font-extrabold line-clamp-3">{pub.title}</p>
+                            {pub.edition && (
+                              <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider">
+                                {pub.edition}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between text-white text-[11px] font-bold">
+                          <span>Interactive 3D Flipbook</span>
+                          {pub.pageCount ? <span>{pub.pageCount} Pages</span> : null}
+                        </div>
+                      </div>
+
+                      <div className="p-5 space-y-2">
+                        {pub.edition && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-ieee-blue bg-[#e8edf5] shadow-[2px_2px_4px_#c5d0e0,-2px_-2px_4px_#ffffff] border border-white/80">
+                            {pub.edition}
+                          </span>
+                        )}
+                        <h3 className="text-base font-extrabold text-slate-900 line-clamp-2 leading-snug">
+                          {pub.title}
+                        </h3>
+                        {pub.description && (
+                          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                            {pub.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-5 pb-5 pt-0 flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenMagazine(pub)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-ieee-blue hover:bg-ieee-dark shadow-sm transition"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Read Book</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadMagazine(pub)}
+                        className="neu-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold text-ieee-blue hover:text-ieee-dark transition"
+                        title="Download PDF"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===================================================================== */}
       {/* 6. SPONSORS SECTION                                                   */}
       {/* ===================================================================== */}
       {isSectionVisible('sponsors') && (
@@ -832,6 +948,11 @@ export default function HomePage() {
       <SubmitResearchModal
         isOpen={isSubmitResearchOpen}
         onClose={() => setIsSubmitResearchOpen(false)}
+      />
+      <FlipbookModal
+        publication={activeMagazine}
+        onClose={() => setActiveMagazine(null)}
+        onDownload={handleDownloadMagazine}
       />
     </div>
   );

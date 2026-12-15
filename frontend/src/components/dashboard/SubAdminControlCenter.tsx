@@ -21,6 +21,7 @@ import { ExpertTalksWorkspace } from './ExpertTalksWorkspace';
 import { MembersWorkspace } from './MembersWorkspace';
 import { SponsorsWorkspace } from './SponsorsWorkspace';
 import { ResearchWorkspace } from './ResearchWorkspace';
+import { PublicationsWorkspace } from './PublicationsWorkspace';
 import { DignitariesWorkspace } from './DignitariesWorkspace';
 import { FormsWorkspace } from './FormsWorkspace';
 import { SiteContentWorkspace } from './SiteContentWorkspace';
@@ -84,6 +85,13 @@ export const SubAdminControlCenter: React.FC = () => {
           icon: BookOpen,
           visible: isSuperAdmin || hasPermission('research_papers', 'view'),
           render: () => <ResearchWorkspace />,
+        },
+        {
+          key: 'publications',
+          label: 'Magazines & PDFs',
+          icon: FileText,
+          visible: isSuperAdmin || hasPermission('publications', 'view'),
+          render: () => <PublicationsWorkspace />,
         },
         {
           key: 'forms',

@@ -27,6 +27,7 @@ const SECTIONS = [
   { key: 'expert_talks', label: 'Expert Talks' },
   { key: 'activities', label: 'Branch Activities' },
   { key: 'research_papers', label: 'Research Papers' },
+  { key: 'publications', label: 'Magazines & PDFs (Flipbook)' },
   { key: 'social_posts', label: 'Social Media Posts' },
   { key: 'sponsors', label: 'Sponsors' },
   { key: 'recruitment', label: 'Forms & Registrations' },

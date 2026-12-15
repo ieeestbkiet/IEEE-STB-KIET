@@ -21,6 +21,7 @@ export interface IRole extends Document {
     expert_talks: SectionPermissions;
     activities: SectionPermissions;
     research_papers: SectionPermissions;
+    publications: SectionPermissions;
     social_posts: SectionPermissions;
     sponsors: SectionPermissions;
     recruitment: SectionPermissions;
@@ -60,6 +61,7 @@ const RoleSchema = new Schema<IRole>(
       expert_talks: { type: permissionActionSchema, default: () => ({}) },
       activities: { type: permissionActionSchema, default: () => ({}) },
       research_papers: { type: permissionActionSchema, default: () => ({}) },
+      publications: { type: permissionActionSchema, default: () => ({}) },
       social_posts: { type: permissionActionSchema, default: () => ({}) },
       sponsors: { type: permissionActionSchema, default: () => ({}) },
       recruitment: { type: permissionActionSchema, default: () => ({}) },

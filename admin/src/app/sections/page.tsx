@@ -39,6 +39,7 @@ const DEFAULT_SECTIONS = [
   { sectionKey: 'recruitment', title: 'Forms & Registrations', subtitle: 'Only visible when an active form is enabled', orderIndex: 7 },
   { sectionKey: 'dignitaries', title: 'Our Honorable Dignitaries', subtitle: 'Guiding Vision & Leadership', orderIndex: 8 },
   { sectionKey: 'chapters', title: 'IEEE Chapters at KIET', subtitle: 'IEEE Student Branch at KIET is successfully running from 18 September 2025 with active chapters SPS and WIE.', orderIndex: 9 },
+  { sectionKey: 'publications', title: 'Digital Magazines & Brochures', subtitle: 'Read our interactive flipbook editions or download the PDF', orderIndex: 10 },
 ];
 
 export default function SectionConfigPage() {

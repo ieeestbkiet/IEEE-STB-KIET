@@ -23,6 +23,7 @@ import eventsRoutes from './routes/events.routes';
 import expertTalksRoutes from './routes/expertTalks.routes';
 import activitiesRoutes from './routes/activities.routes';
 import researchRoutes from './routes/research.routes';
+import publicationsRoutes from './routes/publications.routes';
 import socialRoutes from './routes/social.routes';
 import sponsorsRoutes from './routes/sponsors.routes';
 import recruitmentRoutes from './routes/recruitment.routes';
@@ -106,6 +107,7 @@ app.get(['/', '/api'], async (req: Request, res: Response) => {
       activities: '/api/activities',
       content: '/api/content',
       research: '/api/research',
+      publications: '/api/publications',
       sections: '/api/sections',
       sponsors: '/api/sponsors',
       social: '/api/social',
@@ -143,6 +145,7 @@ app.use('/api/events', eventsRoutes);
 app.use('/api/expert-talks', expertTalksRoutes);
 app.use('/api/activities', activitiesRoutes);
 app.use('/api/research', researchRoutes);
+app.use('/api/publications', publicationsRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/sponsors', sponsorsRoutes);
 app.use('/api/recruitment', recruitmentRoutes);
