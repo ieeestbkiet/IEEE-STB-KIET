@@ -602,10 +602,6 @@ export default function HomePage() {
                             )}
                           </div>
                         )}
-                        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between text-white text-[11px] font-bold">
-                          <span>Interactive 3D Flipbook</span>
-                          {pub.pageCount ? <span>{pub.pageCount} Pages</span> : null}
-                        </div>
                       </div>
 
                       <div className="p-5 space-y-2">

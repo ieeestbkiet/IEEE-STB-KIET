@@ -94,9 +94,20 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         const firstPage = await pdfDoc.getPage(1);
         const baseVp = firstPage.getViewport({ scale: 1 });
         const aspectRatio = baseVp.width / baseVp.height || 0.707;
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-        const targetPageHeight = isMobile ? 460 : 580;
-        const targetPageWidth = Math.round(targetPageHeight * aspectRatio);
+        const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const isMobile = winW < 768;
+
+        const availH = Math.max(420, winH - 96);
+        const availW = Math.max(280, winW - (isMobile ? 28 : 140));
+        const maxSinglePageW = isMobile ? availW : Math.floor(availW / 2);
+
+        let targetPageHeight = availH;
+        let targetPageWidth = Math.round(targetPageHeight * aspectRatio);
+        if (targetPageWidth > maxSinglePageW) {
+          targetPageWidth = maxSinglePageW;
+          targetPageHeight = Math.round(targetPageWidth / aspectRatio);
+        }
 
         const container = bookContainerRef.current;
         if (!container || cancelled) return;
@@ -119,11 +130,11 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         const pageFlip = new PageFlipCtor(container, {
           width: targetPageWidth,
           height: targetPageHeight,
-          size: 'stretch',
+          size: 'fixed',
           minWidth: 260,
-          maxWidth: 620,
+          maxWidth: 1200,
           minHeight: 360,
-          maxHeight: 820,
+          maxHeight: 1400,
           maxShadowOpacity: 0.45,
           showCover: true,
           mobileScrollSupport: false,
