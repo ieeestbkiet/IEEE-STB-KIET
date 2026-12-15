@@ -205,6 +205,15 @@ export const initStandardContentSchema = async (req: AuthenticatedRequest, res: 
       { group: 'chapters', key: 'chapters_sps_code', label: 'Chapter 2 Code (SBC11398A)', type: 'text' },
       { group: 'chapters', key: 'chapters_linkedin_url', label: 'KIET IEEE LinkedIn URL', type: 'url' },
 
+      // Research & Submission
+      { group: 'research', key: 'research_badge', label: 'Research Section Badge', type: 'text' },
+      { group: 'research', key: 'research_submit_cta', label: 'Submit IEEE Paper Button Label', type: 'text' },
+
+      // Digital Magazines & Flipbooks
+      { group: 'publications', key: 'publications_badge', label: 'Magazines Section Badge', type: 'text' },
+      { group: 'publications', key: 'publications_read_label', label: 'Read Book Button Label', type: 'text' },
+      { group: 'publications', key: 'publications_download_label', label: 'Download PDF Button Label', type: 'text' },
+
       // Highlights
       { group: 'highlights', key: 'members_count', label: 'Highlight: Student Members Count', type: 'text' },
       { group: 'highlights', key: 'events_count', label: 'Highlight: Events & Workshops Count', type: 'text' },

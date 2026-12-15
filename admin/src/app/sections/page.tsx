@@ -140,12 +140,22 @@ export default function SectionConfigPage() {
     }
   };
 
+  const existingKeys = new Set(sections.map((s) => s.sectionKey));
+  const missingDefaults = DEFAULT_SECTIONS.filter((d) => !existingKeys.has(d.sectionKey));
+
   const handleInitializeDefaults = async () => {
     setInitializing(true);
     try {
-      for (const def of DEFAULT_SECTIONS) {
+      const toCreate = sections.length === 0 ? DEFAULT_SECTIONS : missingDefaults;
+      for (const def of toCreate) {
         await api.post('/sections', def);
       }
+      setStatusMsg(
+        sections.length === 0
+          ? 'Default sections initialized.'
+          : `Added ${toCreate.length} new section(s) to Section Config.`
+      );
+      setTimeout(() => setStatusMsg(null), 3000);
       await fetchSections();
     } catch (err: any) {
       alert(err.message || 'Failed to initialize sections');
@@ -170,14 +180,18 @@ export default function SectionConfigPage() {
             </p>
           </div>
 
-          {sections.length === 0 && !error && canCreate && (
+          {(sections.length === 0 || missingDefaults.length > 0) && !error && canCreate && (
             <button
               onClick={handleInitializeDefaults}
               disabled={initializing}
               className="inline-flex items-center gap-2 px-4 py-2 bg-ieee-blue hover:bg-ieee-dark text-white rounded-lg text-xs font-semibold shadow-sm transition disabled:opacity-50"
             >
               {initializing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              <span>Initialize Sections Registry</span>
+              <span>
+                {sections.length === 0
+                  ? 'Initialize Sections Registry'
+                  : `Sync ${missingDefaults.length} New Section(s)`}
+              </span>
             </button>
           )}
         </div>

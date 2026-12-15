@@ -107,6 +107,9 @@ export default function HomePage() {
   const getSectionSubtitle = (key: string, defaultSub = '') =>
     sectionMap.get(key)?.subtitle || defaultSub;
 
+  const getSectionOrder = (key: string, defaultOrder: number): number =>
+    sectionMap.get(key)?.orderIndex ?? defaultOrder;
+
   // Derived data lists
   const upcomingEvents = asArray(upcomingEventsRes?.data);
   const pastEvents = asArray(pastEventsRes?.data);
@@ -173,18 +176,20 @@ export default function HomePage() {
         const primaryHeroPhoto = slideUrls[0] || heroContent.hero_image || DEFAULT_HERO_PHOTO;
 
         return (
-          <HeroScrollShowcase
-            photoUrl={primaryHeroPhoto}
-            photoUrls={slideUrls}
-            badgeText={heroContent.badge_text || 'IEEE Student Branch KIET'}
-            headline={heroContent.headline || 'Empowering Technical Innovation & Leadership'}
-            subtitle={
-              heroContent.subtitle ||
-              'KIET Deemed to be University Student Branch. Driving excellence across research, engineering, and student development.'
-            }
-            primaryCta={heroContent.primary_cta || 'Explore Events'}
-            onExploreClick={handleExploreClick}
-          />
+          <div style={{ order: getSectionOrder('hero', 0) }}>
+            <HeroScrollShowcase
+              photoUrl={primaryHeroPhoto}
+              photoUrls={slideUrls}
+              badgeText={heroContent.badge_text || 'IEEE Student Branch KIET'}
+              headline={heroContent.headline || 'Empowering Technical Innovation & Leadership'}
+              subtitle={
+                heroContent.subtitle ||
+                'KIET Deemed to be University Student Branch. Driving excellence across research, engineering, and student development.'
+              }
+              primaryCta={heroContent.primary_cta || 'Explore Events'}
+              onExploreClick={handleExploreClick}
+            />
+          </div>
         );
       })()}
 
@@ -192,7 +197,11 @@ export default function HomePage() {
       {/* 2. EVENTS SECTION (Disintegrating WebGL Gallery)                      */}
       {/* ===================================================================== */}
       {isSectionVisible('events') && (
-        <section id="events" className="scroll-mt-20 pt-10 pb-20 border-b border-white/80 overflow-hidden">
+        <section
+          id="events"
+          style={{ order: getSectionOrder('events', 1) }}
+          className="scroll-mt-20 pt-10 pb-20 border-b border-white/80 overflow-hidden"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -284,20 +293,26 @@ export default function HomePage() {
       {/* ===================================================================== */}
       {/* 2.5 EXPERT TALK SECTION (60-90s Guest Insights, auto-hidden if empty) */}
       {/* ===================================================================== */}
-      <ExpertTalksSection
-        title={getSectionTitle('expert_talks', 'Expert Talk')}
-        subtitle={getSectionSubtitle(
-          'expert_talks',
-          'Candid insights with industry leaders, researchers, and IEEE mentors'
-        )}
-        isVisible={isSectionVisible('expert_talks')}
-      />
+      <div style={{ order: getSectionOrder('expert_talks', 2) }}>
+        <ExpertTalksSection
+          title={getSectionTitle('expert_talks', 'Expert Talk')}
+          subtitle={getSectionSubtitle(
+            'expert_talks',
+            'Candid insights with industry leaders, researchers, and IEEE mentors'
+          )}
+          isVisible={isSectionVisible('expert_talks')}
+        />
+      </div>
 
       {/* ===================================================================== */}
       {/* 3. SOCIAL MEDIA SECTION                                               */}
       {/* ===================================================================== */}
       {isSectionVisible('social') && (
-        <section id="social" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section
+          id="social"
+          style={{ order: getSectionOrder('social', 3) }}
+          className="scroll-mt-20 py-20 border-b border-white/80"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
@@ -379,7 +394,11 @@ export default function HomePage() {
       {/* 4. TEAM SECTION (Executive Core Leads + Regular Members Preview)      */}
       {/* ===================================================================== */}
       {isSectionVisible('team') && (
-        <section id="team" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section
+          id="team"
+          style={{ order: getSectionOrder('team', 4) }}
+          className="scroll-mt-20 py-20 border-b border-white/80"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -464,13 +483,19 @@ export default function HomePage() {
       {/* ===================================================================== */}
       {/* 5. RESEARCH SECTION                                                   */}
       {/* ===================================================================== */}
-      {isSectionVisible('research') && (
-        <section id="research" className="scroll-mt-20 py-20 border-b border-white/80">
+      {isSectionVisible('research') && (() => {
+        const researchContent = dict.research || {};
+        return (
+        <section
+          id="research"
+          style={{ order: getSectionOrder('research', 5) }}
+          className="scroll-mt-20 py-20 border-b border-white/80"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
                 <SectionHeader
-                  badge="Scholarly Impact"
+                  badge={researchContent.research_badge || 'Scholarly Impact'}
                   title={getSectionTitle('research', 'Research & Publications')}
                   subtitle={getSectionSubtitle('research', 'Peer-reviewed IEEE papers and technical literature by branch researchers')}
                   centered={false}
@@ -482,7 +507,7 @@ export default function HomePage() {
                     className="neu-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold text-ieee-blue hover:text-ieee-dark transition"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>Submit IEEE Paper</span>
+                    <span>{researchContent.research_submit_cta || 'Submit IEEE Paper'}</span>
                   </button>
                   <SectionActionButton href="/research" label="Browse Publications" />
                 </div>
@@ -556,17 +581,24 @@ export default function HomePage() {
             )}
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* 5.5 DIGITAL MAGAZINES & PDF FLIPBOOKS                                 */}
       {/* ===================================================================== */}
-      {isSectionVisible('publications') && publications.length > 0 && (
-        <section id="publications" className="scroll-mt-20 py-20 border-b border-white/80">
+      {isSectionVisible('publications') && publications.length > 0 && (() => {
+        const pubContent = dict.publications || {};
+        return (
+        <section
+          id="publications"
+          style={{ order: getSectionOrder('publications', 6) }}
+          className="scroll-mt-20 py-20 border-b border-white/80"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <SectionHeader
-                badge="Digital Library"
+                badge={pubContent.publications_badge || 'Digital Library'}
                 title={getSectionTitle('publications', 'Digital Magazines & Brochures')}
                 subtitle={getSectionSubtitle(
                   'publications',
@@ -629,7 +661,7 @@ export default function HomePage() {
                         className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-ieee-blue hover:bg-ieee-dark shadow-sm transition"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Read Book</span>
+                        <span>{pubContent.publications_read_label || 'Read Book'}</span>
                       </button>
                       <button
                         type="button"
@@ -638,7 +670,7 @@ export default function HomePage() {
                         title="Download PDF"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>PDF</span>
+                        <span>{pubContent.publications_download_label || 'PDF'}</span>
                       </button>
                     </div>
                   </div>
@@ -647,13 +679,18 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* 6. SPONSORS SECTION                                                   */}
       {/* ===================================================================== */}
       {isSectionVisible('sponsors') && (
-        <section id="sponsors" className="scroll-mt-20 py-20 border-b border-white/80">
+        <section
+          id="sponsors"
+          style={{ order: getSectionOrder('sponsors', 7) }}
+          className="scroll-mt-20 py-20 border-b border-white/80"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
@@ -727,13 +764,19 @@ export default function HomePage() {
       {/* ===================================================================== */}
       {/* 7. ACTIVE CUSTOM FORMS (Only visible on site when a form is active)   */}
       {/* ===================================================================== */}
-      <ActiveFormsSection embedded />
+      <div style={{ order: getSectionOrder('recruitment', 8) }}>
+        <ActiveFormsSection embedded />
+      </div>
 
       {/* ===================================================================== */}
       {/* 8. INSTITUTIONAL DIGNITARIES (Preserved at #dignitaries)              */}
       {/* ===================================================================== */}
       {isSectionVisible('dignitaries') && dignitaries.length > 0 && (
-        <section id="dignitaries" className="scroll-mt-20 py-20">
+        <section
+          id="dignitaries"
+          style={{ order: getSectionOrder('dignitaries', 9) }}
+          className="scroll-mt-20 py-20"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal variant="fade-up">
               <SectionHeader
@@ -852,7 +895,11 @@ export default function HomePage() {
       {isSectionVisible('chapters') && (() => {
         const chaptersContent = dict.chapters || {};
         return (
-          <section id="chapters" className="scroll-mt-20 py-20 border-t border-white/80">
+          <section
+            id="chapters"
+            style={{ order: getSectionOrder('chapters', 10) }}
+            className="scroll-mt-20 py-20 border-t border-white/80"
+          >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <ScrollReveal variant="fade-up">
                 <SectionHeader

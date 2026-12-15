@@ -36,6 +36,8 @@ const GROUPS = [
   { key: 'hero', label: 'Hero Section' },
   { key: 'about', label: 'About & Department' },
   { key: 'chapters', label: 'IEEE Chapters & Affinities' },
+  { key: 'research', label: 'Research & Paper Submit' },
+  { key: 'publications', label: 'Magazines & Flipbooks' },
   { key: 'highlights', label: 'Branch Highlights & Stats' },
   { key: 'footer', label: 'Footer & Contact' },
   { key: 'branding', label: 'Branding & Theme' },
