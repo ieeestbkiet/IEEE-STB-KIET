@@ -130,14 +130,17 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         }
 
         const PageFlipCtor = pageFlipModule.PageFlip;
+        container.style.width = `${isMobile ? targetPageWidth : targetPageWidth * 2}px`;
+        container.style.height = `${targetPageHeight}px`;
+
         const pageFlip = new PageFlipCtor(container, {
           width: targetPageWidth,
           height: targetPageHeight,
           size: 'fixed',
-          minWidth: 260,
-          maxWidth: 1200,
-          minHeight: 360,
-          maxHeight: 1400,
+          minWidth: targetPageWidth,
+          maxWidth: targetPageWidth,
+          minHeight: targetPageHeight,
+          maxHeight: targetPageHeight,
           maxShadowOpacity: 0.45,
           showCover: true,
           mobileScrollSupport: false,
@@ -151,6 +154,13 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         });
         pageFlipRef.current = pageFlip;
         setLoading(false);
+        requestAnimationFrame(() => {
+          try {
+            pageFlip.update?.();
+          } catch {
+            // ignore update error
+          }
+        });
 
         // Render pages smoothly in background (first 4 immediately, then remaining pages)
         const renderPageIntoElement = async (pageNum: number) => {
@@ -284,10 +294,10 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
       {/* Center Book Stage */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-auto relative"
+        className="flex-1 flex items-center justify-center p-2 sm:p-4 overflow-auto relative"
       >
         {loading && (
-          <div className="flex flex-col items-center gap-3 text-white">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 text-white pointer-events-none">
             <Loader2 className="w-9 h-9 animate-spin text-sky-400" />
             <p className="text-xs font-semibold text-slate-300">Opening Digital Magazine...</p>
           </div>
@@ -309,8 +319,8 @@ export const FlipbookModal: React.FC<FlipbookModalProps> = ({
         )}
 
         <div
-          className={`flex items-center justify-center transition-transform duration-200 ${
-            loading || error ? 'hidden' : ''
+          className={`flex items-center justify-center transition-all duration-200 ${
+            error ? 'hidden' : loading ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
           style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
         >
